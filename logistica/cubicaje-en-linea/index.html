@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cubicaje en línea · ¿Le ganas a la calculadora? · LogiLab SENA</title>
+<style>
+:root{--g:#39A900;--gd:#2b7a00;--dk:#14261a;--bg:#f6f8f2;--card:#fff;--ln:#d5ddd0;--mut:#5b6757;--ok:#2b7a00;--okb:#e7f5dd;--bad:#c0392b;--badb:#fbe5e1;--warn:#a86b00;--warnb:#fdf1d6;--info:#1f5fd1;--infob:#e3ecfd}
+:root[data-theme="dark"]{--dk:#e6ede2;--bg:#11150f;--card:#1a2016;--ln:#2e3628;--mut:#9da897;--okb:#1e2d15;--badb:#3a1c17;--warnb:#352b10;--infob:#172440;--ok:#7fd34a;--gd:#7fd34a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--dk:#e6ede2;--bg:#11150f;--card:#1a2016;--ln:#2e3628;--mut:#9da897;--okb:#1e2d15;--badb:#3a1c17;--warnb:#352b10;--infob:#172440;--ok:#7fd34a;--gd:#7fd34a}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--dk);line-height:1.5}
+header{background:#14261a;color:#f6f8f2;padding:18px 16px;border-left:8px solid var(--g);display:flex;gap:12px;align-items:flex-start}
+header .t{flex:1}header small{color:#7fd34a;font-weight:700}
+header h1{margin:6px 0 4px;font-size:1.5rem}header p{margin:0;color:#c9d6c4;font-size:.95rem}
+header a,header button{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:15px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+@media(max-width:600px){header{flex-direction:column-reverse}}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5}
+nav button{flex:0 0 auto;border:1px solid var(--ln);background:var(--card);color:var(--dk);padding:9px 14px;border-radius:999px;font-weight:600;cursor:pointer}
+nav button.on{background:var(--g);border-color:var(--g);color:#0f1d12}
+nav button .ck{margin-left:4px}
+main{max-width:920px;margin:0 auto;padding:16px}
+section.tab{display:none}section.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:16px;margin-bottom:14px}
+h2{font-size:1.3rem;margin:4px 0 10px}h3{font-size:1.05rem;margin:14px 0 8px}
+label{display:block;font-weight:600;margin:10px 0 4px;font-size:.95rem}
+input,textarea,select{width:100%;padding:10px;border:1px solid var(--ln);border-radius:8px;font:inherit;font-size:16px;background:var(--card);color:var(--dk)}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--g);border-color:transparent}
+textarea{min-height:90px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.btn{background:var(--g);color:#0f1d12;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;font-size:.95rem;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
+.btn.sec{background:transparent;color:var(--dk);border:1px solid var(--ln)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.mut{color:var(--mut)}.small{font-size:.88rem}
+.box{border-radius:10px;padding:10px 14px;margin:8px 0;font-weight:500}
+.ok{background:var(--okb);color:var(--ok)}.bad{background:var(--badb);color:var(--bad)}.warn{background:var(--warnb);color:var(--warn)}.info{background:var(--infob);color:var(--info)}
+.caso{border-left:6px solid var(--g);background:var(--okb);border-radius:10px;padding:12px 14px;margin:8px 0}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:7px 8px;border-bottom:1px solid var(--ln);text-align:left}
+th{background:#14261a;color:#f6f8f2}td.n,th.n{text-align:right;white-space:nowrap}
+.res{list-style:none;padding:0;margin:8px 0}.res li{padding:6px 10px;border-radius:8px;margin:4px 0;font-size:.93rem}
+.res li.ok{background:var(--okb)}.res li.bad{background:var(--badb)}.res li.warn{background:var(--warnb)}
+.fig{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:8px;margin:8px 0}
+.fig svg{display:block;width:100%;height:auto}
+ol.pasos li{margin-bottom:6px}
+footer{text-align:center;color:var(--mut);font-size:.85rem;padding:20px}
+a{color:var(--gd)}
+</style>
+<style>
+.tool{display:block;border:1px solid var(--ln);border-radius:10px;padding:10px 14px;margin:8px 0;text-decoration:none;color:var(--dk)}
+.tool b{color:var(--gd)}.tool span{display:block;font-size:.9rem;color:var(--mut)}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:600px){.dos{grid-template-columns:1fr}}
+.col{border:1px dashed var(--ln);border-radius:10px;padding:4px 12px 12px}
+.col h3{margin-top:8px}
+</style>
+<script>try{const t=localStorage.getItem('ll_tema');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header>
+ <div class="t"><small>LOGILAB SENA · GESTIÓN LOGÍSTICA · ALMACENAMIENTO Y TRANSPORTE</small>
+ <h1>Cubicaje en línea · ¿Le ganas a la calculadora?</h1>
+ <p>Sin instalar nada. Primero calculas <b>a mano</b>, después compruebas con una <b>calculadora de paletizado en línea</b> y explicas por qué te dio igual o diferente. Al final envías tu taller al instructor.</p></div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><a href="../../">Portal</a><a href="../mis-notas/">Mis notas</a><button type="button" id="tema" aria-label="Cambiar tema">Tema</button></div>
+</header>
+<nav id="nav">
+ <button data-t="t0" class="on">0 · Inicio</button>
+ <button data-t="t1">1 · Sal de Manaure</button>
+ <button data-t="t2">2 · Agua en paca</button>
+ <button data-t="t3">3 · Contenedor 20'</button>
+ <button data-t="t4">4 · Entregar</button>
+</nav>
+<main>
+
+<section class="tab on" id="t0">
+ <div class="card">
+  <h2>0 · Cómo funciona este taller</h2>
+  <p>Hoy reemplazamos QPM por herramientas que funcionan en el navegador. La regla del taller es simple: <b>primero a mano, después la herramienta</b>. Si la herramienta te da más cajas que tú, tienes que descubrir <b>cómo lo hizo</b>.</p>
+  <h3>Repaso rápido</h3>
+  <ul>
+   <li><b>Cajas por capa (cama)</b>: cuántas caben a lo largo × a lo ancho de la estiba. Prueba la caja en los dos sentidos y quédate con el mayor.</li>
+   <li><b>Número de capas</b>: altura disponible para la carga ÷ alto de la caja (se redondea hacia abajo). La altura disponible es la altura máxima menos los 0,15 m de la estiba.</li>
+   <li><b>Aprovechamiento de la base</b> = (cajas por capa × área de una caja) ÷ área de la estiba × 100.</li>
+   <li><b>Factor limitante</b>: lo que se acaba primero, el peso o el espacio.</li>
+  </ul>
+  <div class="box info">Pista de oro: las calculadoras a veces <b>combinan orientaciones</b> en la misma capa (unas cajas derechas y otras giradas en el espacio que sobra). Así meten más cajas que el patrón simple.</div>
+  <h3>Herramientas en línea (gratis, sin instalar)</h3>
+  <a class="tool" href="https://www.ptchronos.com/pallet-calculator" target="_blank" rel="noopener"><b>Plan A · Premier Tech · Calculadora 3D de estibas</b><span>Muestra el patrón de apilado en 3D. Toma captura del resultado.</span></a>
+  <a class="tool" href="https://www.gigacalculator.com/calculators/pallet-calculator.php" target="_blank" rel="noopener"><b>Plan B · GIGAcalculator · Pallet calculator</b><span>Sencilla y rápida. Trabaja en mm y kg.</span></a>
+  <a class="tool" href="https://www.easycargo3d.com/en/3d-pallet-loading-calculator/" target="_blank" rel="noopener"><b>Plan C · EasyCargo · 3D Pallet Loading</b><span>Si las otras no abren. Puede pedir datos de contacto: no es obligatorio usarla.</span></a>
+  <p class="small mut">Medidas de este taller: estiba <b>1,20 × 1,00 m</b>, alta 0,15 m, pesa 25 kg, soporta hasta 1.000 kg de carga. Las herramientas suelen pedir milímetros: 40 cm = 400 mm.</p>
+  <h3>Tus datos</h3>
+  <div class="row">
+   <label>Documento<input id="doc" data-k="doc" inputmode="numeric" autocomplete="off"></label>
+   <label>Nombre completo<input data-k="nombre" autocomplete="name"></label>
+   <label>Ficha<input data-k="ficha" inputmode="numeric" placeholder="3229854"></label>
+  </div>
+  <label>Compañero(a) de pareja (si trabajas en pareja)<input data-k="pareja"></label>
+  <label>Herramienta que usaste<select data-k="herr"><option value="">Escoge…</option><option>Premier Tech 3D</option><option>GIGAcalculator</option><option>EasyCargo</option><option>Otra</option></select></label>
+  <div class="btns"><button class="btn" data-ir="t1">Empezar →</button></div>
+ </div>
+</section>
+
+<div id="ejercicios"></div>
+
+<section class="tab" id="t4">
+ <div class="card">
+  <h2>4 · Pregunta final y entrega</h2>
+  <label>Tu jefe dice: "Para paletizar no necesitamos calculadora, con una regla de tres basta". Con lo que viste hoy, ¿qué le respondes? Usa un ejemplo de tus propios resultados (mínimo 3 líneas).</label>
+  <textarea data-k="reflexion" style="min-height:110px"></textarea>
+  <div id="resumen"></div>
+ </div>
+ <div class="card">
+  <h2>Entregar en LogiLab (recomendado)</h2>
+  <p>Le llega directo al instructor para calificar. Con tu documento ves tu calificación y la retroalimentación en <a href="../mis-notas/">Mis notas</a>.</p>
+  <div class="btns"><button class="btn" type="button" id="llBtn">📤 Enviar a LogiLab</button></div>
+  <div id="llRes"></div>
+ </div>
+ <div class="card">
+  <h2>Respaldo: WhatsApp, correo, copiar o descargar</h2>
+  <p class="small mut">Envía también las capturas de la calculadora por el mismo medio. Si descargas el .txt, puedes subirlo después en <a href="../mis-notas/">Mis notas</a>.</p>
+  <textarea id="txt" readonly style="min-height:220px;font-family:ui-monospace,monospace;font-size:.85rem"></textarea>
+  <div class="btns" id="resp">
+   <button class="btn" data-m="wa">WhatsApp</button><button class="btn sec" data-m="mail">Correo</button>
+   <button class="btn sec" data-m="copy">Copiar</button><button class="btn sec" data-m="file">Descargar .txt</button>
+  </div>
+  <div id="m6"></div>
+ </div>
+</section>
+</main>
+<footer>LogiLab SENA · Gestión Logística · <b>By Carlos Barrios · Instructor</b> · <a href="../../">Portal</a></footer>
+
+<script>
+{
+const WHATSAPP='';   // opcional: número del instructor, ej. 573001234567
+const CORREO='';     // opcional: correo del instructor
+const LL_API='https://logilab-notas.cabarriosn.workers.dev';
+const LSK='ll_cubicaje2_v1',ACT='CUBICAJE2',NOMBRE_ACT='Cubicaje en línea · paletizado y contenedor',ULT='t4';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=1)=>Number(n).toLocaleString('es-CO',{maximumFractionDigits:d});
+const capa=(L,A,a,b)=>Math.max(Math.floor(L/a+1e-9)*Math.floor(A/b+1e-9),Math.floor(L/b+1e-9)*Math.floor(A/a+1e-9));
+
+let S={};try{S=JSON.parse(localStorage.getItem(LSK))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}};
+const num=k=>{const v=String(S[k]??'').replace(',','.');return v===''?null:parseFloat(v)};
+const cerca=(v,r,tol)=>v!=null&&Math.abs(v-r)<=tol;
+const GANO='<option value="">Escoge…</option><option value="igual">Dio lo mismo que mi cálculo</option><option value="herr">La herramienta metió más cajas</option><option value="yo">Yo metí más que la herramienta</option>';
+const LIM='<option value="">Escoge…</option><option value="peso">El peso</option><option value="volumen">El espacio (piso / altura)</option>';
+
+/* ejercicio de paletizado genérico */
+function palet(id,k,c,hMax,pesoC){ // c = [largo,ancho,alto] m
+ const cMan=capa(1.2,1.0,c[0],c[1]),cMax=Math.floor(1.2/(c[0]*c[1])+1e-9),kRef=Math.floor((hMax-0.15)/c[2]+1e-9),area=c[0]*c[1];
+ return function(){const r=[],cm=num(k+'_cman'),ch=num(k+'_cherr'),n=num(k+'_capas'),t=num(k+'_total'),p=num(k+'_peso'),b=num(k+'_base');
+  r.push(cm==null?null:cm===cMan?['ok',`A mano: ${cm} cajas por capa. Bien, es el mejor patrón simple.`]:cm>cMan&&cm<=cMax?['ok',`A mano: ${cm} por capa. ¡Combinaste orientaciones como la máquina!`]:['bad',`A mano: ${cm} por capa. Prueba la caja en los dos sentidos: ${fmt(c[0]*100,0)} cm a lo largo y después ${fmt(c[1]*100,0)} cm a lo largo. Quédate con el mayor.`]);
+  r.push(ch==null?null:ch>=cMan&&ch<=cMax?['ok',`Herramienta: ${ch} por capa${ch>cMan?'. Combinó orientaciones: explica cómo en tu análisis.':'.'}`]:['bad',`Herramienta: ${ch} por capa. Revisa que escribiste bien las medidas en la calculadora (en mm) y la estiba de 1200 × 1000.`]);
+  r.push(n==null?null:n===kRef?['ok',`Capas: ${n}. Bien.`]:['bad',`Capas: ${n}. Altura para la carga = ${fmt(hMax,2)} − 0,15 m de estiba. ¿Cuántas veces cabe ${fmt(c[2],2)} m?`]);
+  r.push(t==null?null:ch!=null&&n!=null&&t===ch*n?['ok',`Total: ${t} cajas.`]:['bad','Total = cajas por capa (herramienta) × número de capas.']);
+  r.push(p==null?null:t!=null&&cerca(p,t*pesoC+25,2)?['ok',`Peso de la estiba cargada: ${fmt(p,0)} kg${t*pesoC>1000?'. ¡Ojo, pasa de 1.000 kg de carga!':'. Dentro del límite de la estiba.'}`]:['bad',`Peso = total de cajas × ${pesoC} kg + 25 kg de la estiba.`]);
+  r.push(b==null?null:ch!=null&&cerca(b,ch*area/1.2*100,2)?['ok',`Aprovechamiento de la base: ${fmt(b)} %.`]:['bad',`Aprovechamiento = (cajas por capa × ${fmt(c[0],2)} × ${fmt(c[1],2)} m²) ÷ 1,20 m² × 100. Usa las cajas por capa de la herramienta.`]);
+  r.push(!S[k+'_gano']?null:(S[k+'_gano']==='igual'&&ch===cm)||(S[k+'_gano']==='herr'&&ch>cm)||(S[k+'_gano']==='yo'&&cm>ch)?['ok','Tu comparación cuadra con tus números.']:['bad','Tu comparación no cuadra con lo que anotaste a mano y en la herramienta.']);
+  return r}}
+
+const E=[
+{id:1,tit:'Sal de Manaure',
+ caso:'Caja de sal refinada de <b>40 × 30 × 25 cm</b> y <b>15 kg</b>. Estiba 1,20 × 1,00 m. Altura máxima de la estiba cargada: <b>1,65 m</b> (incluye los 0,15 m de la estiba). Los 25 cm siempre van de alto.',
+ herr:'En la calculadora: caja 400 × 300 × 250 mm, 15 kg; estiba 1200 × 1000 mm; altura máxima 1650 mm (o 1500 mm de carga, según pida la herramienta).',
+ man:[['e1_cman','Cajas por capa a mano']],
+ her:[['e1_cherr','Cajas por capa con la herramienta']],
+ campos:[['e1_capas','Número de capas'],['e1_total','Total de cajas en la estiba'],['e1_peso','Peso de la estiba cargada (kg, con la estiba)'],['e1_base','Aprovechamiento de la base (%)'],['e1_gano','Comparación','sel',GANO]],
+ revisar:palet(1,'e1',[0.4,0.3,0.25],1.65,15)},
+{id:2,tit:'Agua en paca',
+ caso:'Paca de agua de <b>32 × 22 × 30 cm</b> y <b>9 kg</b>. Estiba 1,20 × 1,00 m. Altura máxima de la estiba cargada: <b>1,35 m</b> (incluye la estiba). Las pacas no se acuestan.',
+ herr:'En la calculadora: paca 320 × 220 × 300 mm, 9 kg; estiba 1200 × 1000 mm; altura máxima 1350 mm.',
+ man:[['e2_cman','Pacas por capa a mano']],
+ her:[['e2_cherr','Pacas por capa con la herramienta']],
+ campos:[['e2_capas','Número de capas'],['e2_total','Total de pacas en la estiba'],['e2_peso','Peso de la estiba cargada (kg, con la estiba)'],['e2_base','Aprovechamiento de la base (%)'],['e2_gano','Comparación','sel',GANO]],
+ revisar:palet(2,'e2',[0.32,0.22,0.30],1.35,9)},
+{id:3,tit:"Estibas al contenedor de 20'",
+ caso:"Las estibas de sal del ejercicio 1 se exportan en un <b>contenedor de 20' DRY</b>: medidas internas <b>5,90 × 2,35 × 2,39 m</b>, carga útil <b>28.000 kg</b>. Las estibas <b>no se apilan</b>. Dibuja en tu cuaderno la vista de planta (desde arriba) antes de responder.",
+ herr:'Este se resuelve a mano con el dibujo. Pista: no todas las estibas tienen que ir en el mismo sentido. Una fila puede ir con el lado de 1,20 m a lo ancho y la otra con el de 1,00 m.',
+ man:[['e3_simple','Estibas de 1,20 × 1,00 m si TODAS van en el mismo sentido'],['e3_mix','Estibas de 1,20 × 1,00 m combinando sentidos']],
+ her:[['e3_eur','¿Y cuántas estibas EUR de 1,20 × 0,80 m caben combinando sentidos?']],
+ campos:[['e3_peso','Peso total con las estibas de sal combinando sentidos (kg)'],['e3_ppeso','Ocupación por peso del contenedor (%)'],['e3_lim','¿Qué limita esta carga?','sel',LIM]],
+ revisar(){const r=[],s=num('e3_simple'),m=num('e3_mix'),eu=num('e3_eur'),p=num('e3_peso'),pp=num('e3_ppeso'),pe=num('e1_peso');
+  const sRef=capa(5.9,2.35,1.2,1.0);
+  r.push(s==null?null:s===sRef?['ok',`Mismo sentido: ${s} estibas. Bien.`]:['bad',`Mismo sentido: ${s}. Prueba las dos posiciones: 1,20 m a lo largo del contenedor y 1,00 m a lo largo. ¿Caben dos estibas de 1,20 m lado a lado en 2,35 m?`]);
+  r.push(m==null?null:m===9?['ok',`Combinando: ${m} estibas. Una fila de 4 y otra de 5, en sentidos distintos (ancho usado 2,20 m).`]:m>9?['bad',`Combinando: ${m}. Revisa tu dibujo: en el ancho de 2,35 m solo caben una estiba de 1,00 m más una de 1,20 m.`]:['bad',`Combinando: ${m}. Pon una fila con el lado de 1,00 m a lo ancho y otra fila con el lado de 1,20 m a lo ancho. ¿Cuántas caben en cada fila a lo largo de 5,90 m?`]);
+  r.push(eu==null?null:eu===11?['ok','EUR: 11 estibas. Bien: una fila de 7 atravesadas y otra de 4 a lo largo.']:['bad',`EUR: ${eu}. Una fila con el lado de 1,20 m a lo ancho (las estibas ocupan 0,80 m de largo cada una) y otra fila con el lado de 0,80 m a lo ancho.`]);
+  r.push(p==null?null:m!=null&&pe!=null&&cerca(p,m*pe,m*2)?['ok',`Peso: ${fmt(p,0)} kg.`]:['bad','Peso = estibas combinando sentidos × peso de una estiba cargada (ejercicio 1).']);
+  r.push(pp==null?null:p!=null&&cerca(pp,p/28000*100,1.5)?['ok',`Ocupación por peso: ${fmt(pp)} %.`]:['bad','Ocupación por peso = peso total ÷ 28.000 kg × 100.']);
+  r.push(!S.e3_lim?null:S.e3_lim==='volumen'?['ok','Correcto: se acaba el piso porque no se apila; el peso queda de sobra.']:['bad','Mira tu porcentaje de peso: ¿el contenedor está cerca de su carga útil?']);
+  return r}}];
+E.forEach(e=>e.todos=[...e.man,...e.her,...e.campos]);
+
+const inp=([k,l,t,o])=>`<label>${l}${t==='sel'?`<select data-k="${k}">${o}</select>`:`<input data-k="${k}" inputmode="decimal">`}</label>`;
+$('#ejercicios').innerHTML=E.map(e=>`<section class="tab" id="t${e.id}"><div class="card">
+ <h2>${e.id} · ${e.tit}</h2><div class="caso">${e.caso}</div><p class="small mut">🖥️ ${e.herr}</p>
+ <div class="dos"><div class="col"><h3>✍️ ${e.id===3?'Tu dibujo':'A mano'}</h3>${e.man.map(inp).join('')}</div><div class="col"><h3>${e.id===3?'📐 Reto extra':'💻 Herramienta'}</h3>${e.her.map(inp).join('')}</div></div>
+ <div class="row">${e.campos.map(inp).join('')}</div>
+ <label>${e.id===3?'Explica cómo acomodaste las estibas y por qué sobra o falta espacio':'Explica cómo calculaste a mano y, si la herramienta te ganó, cómo acomodó las cajas'}</label><textarea data-k="e${e.id}_exp"></textarea>
+ <div class="btns"><button class="btn" type="button" data-rev="${e.id}">✔ Revisar mis resultados</button></div>
+ <ul class="res" id="r${e.id}"></ul>
+ <div class="btns"><button class="btn sec" data-ir="t${e.id-1}">← Atrás</button><button class="btn" data-ir="t${e.id+1}">Siguiente →</button></div>
+</div></section>`).join('');
+
+document.querySelectorAll('[data-k]').forEach(el=>{el.value=S[el.dataset.k]??'';el.addEventListener('input',()=>{S[el.dataset.k]=el.value;save()});el.addEventListener('change',()=>{S[el.dataset.k]=el.value;save()})});
+const evaluar=e=>e.revisar().filter(Boolean);
+function pintar(id){const e=E.find(x=>x.id==id),r=evaluar(e);$('#r'+id).innerHTML=r.length?r.map(([c,t])=>`<li class="${c}">${c==='ok'?'✔':c==='warn'?'⚠':'✘'} ${esc(t)}</li>`).join(''):'<li class="warn">Llena tus resultados y vuelve a revisar.</li>';marcas()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rev]');if(b)pintar(b.dataset.rev)});
+function puntos(){let ok=0,tot=0;E.forEach(e=>{const r=evaluar(e);tot+=e.todos.length;ok+=r.filter(x=>x[0]==='ok').length+r.filter(x=>x[0]==='warn').length*0.5});return{ok,tot,pct:Math.min(100,Math.round(ok/tot*100))}}
+function marcas(){E.forEach(e=>{const r=evaluar(e),b=document.querySelector(`#nav button[data-t="t${e.id}"]`);b.querySelector('.ck')?.remove();if(r.length>=e.todos.length&&r.every(x=>x[0]!=='bad'))b.insertAdjacentHTML('beforeend','<span class="ck">✔</span>')})}
+
+function val(k,t,o){let v=S[k]||'';if(t==='sel'&&v){const m=o.match(new RegExp('value="'+v+'">([^<]*)'));v=m?m[1]:v}return v||'(vacío)'}
+function texto(){const p=puntos();return `CUBICAJE EN LÍNEA · ¿LE GANAS A LA CALCULADORA? · LogiLab SENA
+Aprendiz: ${S.nombre||''} · Documento: ${S.doc||''} · Ficha: ${S.ficha||''}
+Pareja: ${S.pareja||'(individual)'} · Herramienta: ${S.herr||'(sin indicar)'}
+Revisión automática: ${p.pct} % de resultados correctos
+`+E.map(e=>`
+EJERCICIO ${e.id} · ${e.tit}
+`+e.todos.map(([k,l,t,o])=>`- ${l}: ${val(k,t,o)}`).join('\n')+`
+- Explicación: ${S['e'+e.id+'_exp']||''}
+- Revisión: `+(evaluar(e).map(x=>(x[0]==='ok'?'✔':x[0]==='warn'?'⚠':'✘')).join(' ')||'sin revisar')).join('\n')+`
+
+PREGUNTA FINAL: ${S.reflexion||''}
+
+(Adjuntar capturas de la calculadora y foto del dibujo del contenedor)`}
+function entrega(){$('#txt').value=texto();const p=puntos(),f=[];if(!S.doc)f.push('documento');if(!S.nombre)f.push('nombre');if(!S.ficha)f.push('ficha');if((S.reflexion||'').length<60)f.push('pregunta final');
+ $('#resumen').innerHTML=`<div class="box ${p.pct>=70?'ok':'warn'}">Revisión automática: <b>${p.pct} %</b> de tus resultados cuadran. ${p.pct<70?'Revisa los ejercicios con ✘ antes de enviar.':''}</div>`+(f.length?`<div class="box warn">Te falta: ${f.join(', ')}.</div>`:'')}
+
+function ir(id){document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));if(id===ULT)entrega();scrollTo({top:0,behavior:'smooth'})}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ir(b.dataset.t)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b&&document.getElementById(b.dataset.ir))ir(b.dataset.ir)});
+
+$('#llBtn').addEventListener('click',async()=>{
+ const b=$('#llBtn'),out=$('#llRes'),doc=String(S.doc||'').replace(/\D/g,''),fic=String(S.ficha||'').replace(/\D/g,'');
+ if(!doc||!fic||(S.nombre||'').trim().length<3){out.innerHTML='<div class="box warn">Escribe tu documento, nombre y ficha en la pestaña 0.</div>';return}
+ b.disabled=true;b.textContent='Enviando…';const t=texto(),p=puntos();
+ try{const r=await fetch(LL_API+'/api/entregar',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({documento:doc,nombre:S.nombre,nombre_actividad:NOMBRE_ACT,actividad:'GL'+fic+'-'+ACT,contenido:{actividad:NOMBRE_ACT,reporte:t.split('\n')},puntaje:p.pct})});
+  const j=await r.json().catch(()=>({ok:false,error:'Sin respuesta del servidor'}));
+  out.innerHTML=j.ok?`<div class="box ok">✔ Recibido, ${esc(j.nombre)}. Recibo <b>${esc(j.recibo)}</b>. Mira tu calificación en <a href="../mis-notas/">Mis notas</a>. Si corriges algo, puedes volver a enviar.</div>`:`<div class="box bad">${esc(j.error||'Error')}. Usa el respaldo de abajo.</div>`;
+ }catch(x){out.innerHTML='<div class="box bad">Sin conexión con LogiLab. Usa el respaldo de abajo.</div>'}
+ finally{b.disabled=false;b.textContent='📤 Enviar a LogiLab'}});
+$('#resp').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const t=texto(),m=b.dataset.m;
+ if(m==='wa')window.open('https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(t),'_blank');
+ if(m==='mail')location.href='mailto:'+CORREO+'?subject='+encodeURIComponent('Cubicaje en línea · '+(S.nombre||''))+'&body='+encodeURIComponent(t);
+ if(m==='copy'){try{await navigator.clipboard.writeText(t)}catch(x){$('#txt').select();document.execCommand('copy')}$('#m6').innerHTML='<div class="box ok">Copiado.</div>'}
+ if(m==='file'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain;charset=utf-8'}));a.download='Cubicaje_en_linea_'+(S.nombre||'aprendiz').replace(/\s+/g,'_')+'.txt';a.click();$('#m6').innerHTML='<div class="box ok">Archivo descargado.</div>'}});
+$('#tema').addEventListener('click',()=>{const r=document.documentElement,o=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=o?'light':'dark';try{localStorage.setItem('ll_tema',r.dataset.theme)}catch(x){}});
+try{const R=JSON.parse(localStorage.getItem('ll_recibos')||'{}'),d=Object.keys(R);if(!S.doc&&d.length===1){S.doc=d[0];$('#doc').value=d[0];save()}}catch(x){}
+if(!S.ficha){S.ficha='3229854';document.querySelector('[data-k="ficha"]').value='3229854';save()}
+marcas();
+}
+</script>
+</body>
+</html>
