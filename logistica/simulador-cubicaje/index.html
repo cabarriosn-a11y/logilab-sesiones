@@ -274,7 +274,8 @@ function paletizar(){const pal=PAL[S.pal||'IND'],hMax=(S.hMax||1.65)*100,pMax=S.
 function sueltas(){const U=[];S.P.forEach((p,pi)=>{if(p.pal)return;for(let i=0;i<p.cant;i++)U.push({pi,tipo:'caja',l:p.l,a:p.a,h:p.h,kg:p.kg,n:1,apil:p.apil,arr:p.arr,par:p.par})});return U}
 
 /* ---------------- acomodo automático (puntos extremos) ---------------- */
-function orients(u){const o=[[u.l,u.a,u.h],[u.a,u.l,u.h]];if(!u.arr)o.push([u.l,u.h,u.a],[u.h,u.l,u.a],[u.a,u.h,u.l],[u.h,u.a,u.l]);
+let PREF=0;
+function orients(u){const o=PREF?[[u.a,u.l,u.h],[u.l,u.a,u.h]]:[[u.l,u.a,u.h],[u.a,u.l,u.h]];if(!u.arr)o.push([u.l,u.h,u.a],[u.h,u.l,u.a],[u.a,u.h,u.l],[u.h,u.a,u.l]);
  const s=new Set();return o.filter(x=>{const k=x.join();if(s.has(k))return false;s.add(k);return true})} // [dx(largo),dz(ancho),dy(alto)]
 function empacar(items,V){
  const C=50,G=new Map(),P=[];let pts=[{x:0,y:0,z:0}],kg=0;const out=[];
@@ -306,7 +307,9 @@ function calcular(){
  if(U.length>6000){$('#res').innerHTML='<div class="box bad">Son más de 6.000 unidades sueltas: demasiadas para el simulador. Paletiza la carga o baja la cantidad.</div>';return}
  U.sort((a,b)=>b.par-a.par||(b.l*b.a*b.h)-(a.l*a.a*a.h)||a.pi-b.pi);
  const viajes=[];let rest=U;
- while(rest.length&&viajes.length<30){const r=empacar(rest,V);if(!r.P.length)break;viajes.push(r);rest=r.out}
+ const correr=pref=>{PREF=pref;const vj=[];let rs=U;while(rs.length&&vj.length<30){const r=empacar(rs,V);if(!r.P.length)break;vj.push(r);rs=r.out}return{vj,rs}};
+ const A=correr(0),B=correr(1);PREF=0;const mejor=(B.vj.length<A.vj.length||(B.vj.length===A.vj.length&&B.rs.length<=A.rs.length&&(B.vj[0]?.P.length||0)>(A.vj[0]?.P.length||0)))?B:A;
+ viajes.push(...mejor.vj);rest=mejor.rs;
  R={V,U,info,viajes,sobra:rest,sinCaber};trip=0;S.R=resumenTxt();save();mostrar();ir('t3')}
 
 function stats(v){const V=R.V,vol=v.P.reduce((s,b)=>s+b.dx*b.dy*b.dz,0),cajas=v.P.reduce((s,b)=>s+b.u.n,0),pisoA=v.P.filter(b=>b.y===0).reduce((s,b)=>s+b.dx*b.dz,0);
@@ -323,8 +326,8 @@ function mostrar(){
   (R.info.some(x=>x.lim==='peso')?`<div class="box warn small">Subir la altura máxima no agrega capas cuando limita <b>el peso</b>: la estiba ya llega a ${fmt(S.pMax||1000,0)} kg de carga. Para más capas habría que subir el peso máximo por estiba (paso 2), si la estiba y la carga lo aguantan.</div>`:'')+(()=>{
    const alta=R.U.filter(u=>u.tipo==='pal'&&u.h>R.V.H);if(alta.length)return `<div class="box bad">Las estibas miden ${fmt(Math.max(...alta.map(u=>u.h))/100,2)} m de alto y el vehículo solo tiene ${fmt(R.V.H/100,2)} m: <b>no caben</b>. Revisa la altura máxima en el paso 2 (en metros, ej.: 1,64).</div>`;
    const v0=R.viajes[0];if(!v0)return'';const pals=v0.P.filter(b=>b.u.tipo==='pal');if(!pals.length)return'';const niv=new Set(pals.map(b=>b.y)).size,hm=Math.min(...pals.map(b=>b.dy)),H=R.V.H;
-   if(!S.palApil)return `<div class="box info small">Las estibas van en <b>un solo nivel</b> porque en el paso 2 no están marcadas como apilables.${2*hm<=H?` Con esta altura sí cabrían 2 niveles (${fmt(2*hm/100,2)} m de ${fmt(H/100,2)} m): márcalo si la carga aguanta peso encima.`:''}</div>`;
-   if(niv<2)return `<div class="box warn small">Marcaste estibas apilables, pero <b>no cabe un segundo nivel</b>: dos estibas de ${fmt(hm/100,2)} m suman ${fmt(2*hm/100,2)} m y el vehículo tiene ${fmt(H/100,2)} m de alto. Para apilar, baja la altura máxima de la estiba cargada a <b>${fmt(Math.floor(H/2)/100,2)} m o menos</b> (paso 2).</div>`;
+   if(!S.palApil)return `<div class="box info small">Las estibas van en <b>un solo nivel</b> porque en el paso 2 no están marcadas como apilables.${2*hm<=H?` Con esta altura sí cabrían 2 niveles (${fmt(2*hm/100,2)} m de ${fmt(H/100,2)} m): márcalo si la carga aguanta peso encima.`:` Si quieres 2 niveles, la estiba debe medir máximo ${fmt(Math.floor(H/2)/100,2)} m.<div class="btns"><button class="btn sm" data-fix="${Math.floor(H/2)/100}">Probar con ${fmt(Math.floor(H/2)/100,2)} m y 2 niveles</button></div>`}</div>`;
+   if(niv<2)return `<div class="box warn small">Marcaste estibas apilables, pero <b>no cabe un segundo nivel</b>: dos estibas de ${fmt(hm/100,2)} m suman ${fmt(2*hm/100,2)} m y el vehículo tiene ${fmt(H/100,2)} m de alto. Para apilar, baja la altura máxima de la estiba cargada a <b>${fmt(Math.floor(H/2)/100,2)} m o menos</b> (paso 2). Ojo: así cada estiba lleva menos capas, pero caben dos de alto.<div class="btns"><button class="btn sm" data-fix="${Math.floor(H/2)/100}">Probar con ${fmt(Math.floor(H/2)/100,2)} m y 2 niveles</button></div></div>`;
    return `<div class="box ok small">Estibas apiladas en <b>${niv} niveles</b>.</div>`})()+
   (R.info.some(x=>x.full<=0)?'<div class="box bad">Algún producto no cabe en la estiba con esa altura o peso máximo.</div>':'');
  h+=`<h3>Cargue</h3>`;
@@ -529,7 +532,7 @@ $('#png').onclick=()=>{ren.render(esc3,cam);const a=document.createElement('a');
 /* ---------------- navegación ---------------- */
 function ir(id){document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));if(id==='t5')entrega()}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)ir(b.dataset.t)};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b)ir(b.dataset.ir)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b)ir(b.dataset.ir);const f=e.target.closest('[data-fix]');if(f){S.hMax=+f.dataset.fix;S.palApil=true;save();cargarCfg();calcular()}});
 $('#calc').onclick=()=>{leerAltura();leerPeso();save();const b=$('#calc');b.textContent='Acomodando…';setTimeout(()=>{try{calcular()}finally{b.textContent='▶ Acomodar automático'}},30)};
 $('#tema').onclick=()=>{const r=document.documentElement,o=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=o?'light':'dark';try{localStorage.setItem('ll_tema',r.dataset.theme)}catch(x){}};
 try{const Rc=JSON.parse(localStorage.getItem('ll_recibos')||'{}'),d=Object.keys(Rc);if(!S.doc&&d.length===1){S.doc=d[0];$('#doc').value=d[0]}}catch(x){}
