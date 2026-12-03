@@ -99,8 +99,8 @@ a{color:var(--gd)}
   <div id="palCfg">
    <div class="row">
     <label>Estiba<select id="pal"><option value="IND">Industrial 120 × 100</option><option value="EUR">EUR 120 × 80</option></select></label>
-    <label>Altura máx. estiba cargada (m)<input id="hMax" type="number" step="0.05" value="1.65"></label>
-    <label>Peso máx. de carga por estiba (kg)<input id="pMax" type="number" step="50" value="1000"></label>
+    <label>Altura máx. estiba cargada (m)<input id="hMax" type="text" inputmode="decimal" value="1,65" placeholder="1,65"></label>
+    <label>Peso máx. de carga por estiba (kg)<input id="pMax" type="text" inputmode="decimal" value="1000"></label>
    </div>
    <label class="chk"><input type="checkbox" id="palApil">Las estibas se pueden apilar (una encima de otra)</label>
    <p class="small mut" style="margin:2px 0 0">Para apilar, <b>dos estibas cargadas deben caber en el alto del vehículo</b> (ej.: furgón de 2,50 m → máximo 1,25 m cada una). Si el peso por estiba llega al máximo, subir la altura no agrega capas.</p>
@@ -227,11 +227,11 @@ function pintarProds(){
  $('#prods').innerHTML=S.P.map((p,i)=>`<div class="prod" style="--c:${p.c}" data-i="${i}">
   <div class="hd"><input type="color" data-f="c" value="${p.c}" aria-label="Color" style="width:44px;height:38px;padding:2px"><input data-f="nom" value="${esc(p.nom)}" aria-label="Nombre">${S.P.length>1?`<button class="btn sec sm" data-del="${i}" aria-label="Quitar">✕</button>`:''}</div>
   <div class="row">
-   <label>Largo cm<input data-f="l" type="number" min="1" value="${p.l}"></label>
-   <label>Ancho cm<input data-f="a" type="number" min="1" value="${p.a}"></label>
-   <label>Alto cm<input data-f="h" type="number" min="1" value="${p.h}"></label>
-   <label>Peso kg<input data-f="kg" type="number" min="0" step="0.1" value="${p.kg}"></label>
-   <label>Cantidad<input data-f="cant" type="number" min="1" value="${p.cant}"></label>
+   <label>Largo cm<input data-f="l" type="text" inputmode="decimal" value="${p.l}"></label>
+   <label>Ancho cm<input data-f="a" type="text" inputmode="decimal" value="${p.a}"></label>
+   <label>Alto cm<input data-f="h" type="text" inputmode="decimal" value="${p.h}"></label>
+   <label>Peso kg<input data-f="kg" type="text" inputmode="decimal" value="${p.kg}"></label>
+   <label>Cantidad<input data-f="cant" type="text" inputmode="decimal" value="${p.cant}"></label>
    <label>Parada<select data-f="par">${[1,2,3].map(n=>`<option ${p.par==n?'selected':''}>${n}</option>`).join('')}</select></label>
   </div>
   <label class="chk"><input type="checkbox" data-f="pal" ${p.pal?'checked':''}>Va en estiba (paletizado)</label>
@@ -246,10 +246,14 @@ $('#addP').onclick=()=>{if(S.P.length>=8)return;S.P.push({nom:'Producto '+(S.P.l
 
 /* configuración */
 $('#veh').innerHTML=Object.entries(VEH).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
-function cargarCfg(){$('#pal').value=S.pal||'IND';$('#hMax').value=S.hMax??1.65;$('#pMax').value=S.pMax??1000;$('#palApil').checked=!!S.palApil;$('#veh').value=S.veh||'C20';cfgUI()}
+function cargarCfg(){$('#pal').value=S.pal||'IND';if(S.hMax>4)S.hMax=S.hMax/100;$('#hMax').value=String(S.hMax??1.65).replace('.',',');$('#pMax').value=S.pMax??1000;$('#palApil').checked=!!S.palApil;$('#veh').value=S.veh||'C20';cfgUI()}
 function cfgUI(){const v=VEH[$('#veh').value];
  $('#vehInfo').innerHTML=`Medidas internas: <b>${fmt(v.L/100,2)} × ${fmt(v.W/100,2)} × ${fmt(v.H/100,2)} m</b> · volumen ${fmt(v.L*v.W*v.H/1e6,1)} m³ · carga útil ${fmt(v.kg/1000,1)} t.`}
-['pal','hMax','pMax','palApil','veh'].forEach(id=>$('#'+id).addEventListener('change',()=>{const el=$('#'+id);S[id]=el.type==='checkbox'?el.checked:el.type==='number'?parseFloat(el.value)||0:el.value;save();cfgUI()}));
+const dec=v=>{v=String(v||'').trim().replace(/\s/g,'');if(/,/.test(v))v=v.replace(/\./g,'').replace(',','.');return parseFloat(v)};
+function leerAltura(){let h=dec($('#hMax').value);if(!(h>0)){h=1.65}if(h>4)h=h/100;h=Math.round(h*100)/100;S.hMax=h;$('#hMax').value=String(h).replace('.',',');return h}
+function leerPeso(){let w=dec($('#pMax').value);if(!(w>0))w=1000;S.pMax=w;$('#pMax').value=String(w);return w}
+['pal','palApil','veh'].forEach(id=>$('#'+id).addEventListener('change',()=>{const el=$('#'+id);S[id]=el.type==='checkbox'?el.checked:el.value;save();cfgUI()}));
+$('#hMax').addEventListener('change',()=>{leerAltura();save();cfgUI()});$('#pMax').addEventListener('change',()=>{leerPeso();save();cfgUI()});
 
 /* ---------------- paletizado ---------------- */
 function grid(x0,y0,W,D,a,b){const nx=Math.floor(W/a+1e-9),ny=Math.floor(D/b+1e-9),r=[];for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)r.push({x:x0+i*a,y:y0+j*b,w:a,d:b});return r}
@@ -317,6 +321,7 @@ function mostrar(){
  let h='';
  if(R.info)h+=`<h3>Paletizado</h3><div class="scroll"><table><tr><th>Producto</th><th class="n">Por capa</th><th class="n">Capas</th><th class="n">Por estiba</th><th class="n">Base</th><th>Limita las capas</th></tr>${R.info.map(x=>`<tr><td>${esc(S.P[x.pi].nom)}</td><td class="n">${x.porCapa}</td><td class="n">${x.capas}</td><td class="n">${x.full}</td><td class="n">${fmt(x.base)} %</td><td>${x.lim==='peso'?`<b>el peso</b> (por altura cabrían ${x.cH})`:x.lim==='altura'?'<b>la altura</b>':'<b>no apilable</b> (paso 1)'}</td></tr>`).join('')}</table></div>`+
   (R.info.some(x=>x.lim==='peso')?`<div class="box warn small">Subir la altura máxima no agrega capas cuando limita <b>el peso</b>: la estiba ya llega a ${fmt(S.pMax||1000,0)} kg de carga. Para más capas habría que subir el peso máximo por estiba (paso 2), si la estiba y la carga lo aguantan.</div>`:'')+(()=>{
+   const alta=R.U.filter(u=>u.tipo==='pal'&&u.h>R.V.H);if(alta.length)return `<div class="box bad">Las estibas miden ${fmt(Math.max(...alta.map(u=>u.h))/100,2)} m de alto y el vehículo solo tiene ${fmt(R.V.H/100,2)} m: <b>no caben</b>. Revisa la altura máxima en el paso 2 (en metros, ej.: 1,64).</div>`;
    const v0=R.viajes[0];if(!v0)return'';const pals=v0.P.filter(b=>b.u.tipo==='pal');if(!pals.length)return'';const niv=new Set(pals.map(b=>b.y)).size,hm=Math.min(...pals.map(b=>b.dy)),H=R.V.H;
    if(!S.palApil)return `<div class="box info small">Las estibas van en <b>un solo nivel</b> porque en el paso 2 no están marcadas como apilables.${2*hm<=H?` Con esta altura sí cabrían 2 niveles (${fmt(2*hm/100,2)} m de ${fmt(H/100,2)} m): márcalo si la carga aguanta peso encima.`:''}</div>`;
    if(niv<2)return `<div class="box warn small">Marcaste estibas apilables, pero <b>no cabe un segundo nivel</b>: dos estibas de ${fmt(hm/100,2)} m suman ${fmt(2*hm/100,2)} m y el vehículo tiene ${fmt(H/100,2)} m de alto. Para apilar, baja la altura máxima de la estiba cargada a <b>${fmt(Math.floor(H/2)/100,2)} m o menos</b> (paso 2).</div>`;
@@ -525,7 +530,7 @@ $('#png').onclick=()=>{ren.render(esc3,cam);const a=document.createElement('a');
 function ir(id){document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));if(id==='t5')entrega()}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)ir(b.dataset.t)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b)ir(b.dataset.ir)});
-$('#calc').onclick=()=>{const b=$('#calc');b.textContent='Acomodando…';setTimeout(()=>{try{calcular()}finally{b.textContent='▶ Acomodar automático'}},30)};
+$('#calc').onclick=()=>{leerAltura();leerPeso();save();const b=$('#calc');b.textContent='Acomodando…';setTimeout(()=>{try{calcular()}finally{b.textContent='▶ Acomodar automático'}},30)};
 $('#tema').onclick=()=>{const r=document.documentElement,o=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=o?'light':'dark';try{localStorage.setItem('ll_tema',r.dataset.theme)}catch(x){}};
 try{const Rc=JSON.parse(localStorage.getItem('ll_recibos')||'{}'),d=Object.keys(Rc);if(!S.doc&&d.length===1){S.doc=d[0];$('#doc').value=d[0]}}catch(x){}
 if(!S.ficha){S.ficha='3229854';document.querySelector('[data-k="ficha"]').value='3229854'}

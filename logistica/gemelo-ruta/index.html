@@ -100,13 +100,13 @@ a{color:var(--gd)}
   <div id="rutaInfo" class="small mut"></div>
   <div class="row">
    <label>Vehículo (el mismo para todo el itinerario)<select id="veh" data-k="veh"></select></label>
-   <label>Peso de la carga (kg)<input data-k="pesoCarga" type="number" min="0" step="100"></label>
+   <label>Peso de la carga (kg)<input data-k="pesoCarga" type="text" inputmode="numeric"></label>
   </div>
   <label>Carga que transportas<input data-k="mercancia" placeholder="Ej.: 300 cajas de mochilas en 20 estibas"></label>
   <p class="small">Entra al <a href="https://plc.mintransporte.gov.co/Runt/SICETAC" target="_blank" rel="noopener">SICETAC</a>, consulta cada tramo con tu configuración y copia los valores.</p>
   <div class="row">
-   <label>Flete SICETAC del tramo 1 (COP)<input data-k="flete" type="number" min="0" step="1000"></label>
-   <label>Valor hora de espera (COP/h)<input data-k="horaEsp" type="number" min="0" step="1000"></label>
+   <label>Flete SICETAC del tramo 1 (COP)<input data-k="flete" type="text" inputmode="numeric"></label>
+   <label>Valor hora de espera (COP/h)<input data-k="horaEsp" type="text" inputmode="numeric"></label>
   </div>
   <h3>Tramos siguientes · ¡No regreses vacío!</h3>
   <p class="small">Cuando llegues, busca en la <b>bolsa de cargas</b> de esa ciudad un despacho que te sirva. Necesitas <b>mínimo 3 tramos</b> y el último debe terminar en <b>Riohacha</b>, tu base. Si no hay carga que te sirva, puedes viajar vacío, pero esos kilómetros no te pagan.</p>
@@ -244,7 +244,7 @@ function pintarTramos(){encadenar();const v=VEH[S.veh];let o=S.ruta;
   const html=`<div class="tr" style="--c:${['#f59e0b','#3b82f6','#a855f7','#ef4444','#14b8a6'][i%5]}"><h4>Tramo ${i+2} · sale de ${N[o][2]}</h4>
    <label>Carga de la bolsa de ${N[o][2]}<select data-tr="${i}" data-f="of"><option value="">Escoge…</option>${opts}<option value="v" ${sel==='v'?'selected':''}>Viajar vacío</option></select></label>
    ${sel==='v'?`<label>Destino (vacío)<select data-tr="${i}" data-f="d">${CIUD.filter(c=>c!==o).map(c=>`<option value="${c}" ${t.d===c?'selected':''}>${N[c][2]}</option>`).join('')}</select></label>`:''}
-   ${sel!==''&&sel!=='v'?`<label>Flete SICETAC de este tramo (COP)<input data-tr="${i}" data-f="flete" type="number" min="0" step="1000" value="${esc(t.flete||'')}"></label>`:''}
+   ${sel!==''&&sel!=='v'?`<label>Flete SICETAC de este tramo (COP)<input data-tr="${i}" data-f="flete" type="text" inputmode="numeric" value="${esc(t.flete||'')}"></label>`:''}
    <div class="small mut">${sel===''?'':(()=>{const of2=sel==='v'?null:of[+sel],d=of2?of2.d:(t.d||'RIO');return `${N[o][2]} → ${N[d][2]} · ${ruta(o,d).km} km`})()}</div></div>`;
   const of2=sel!==''&&sel!=='v'?of[+sel]:null;o=of2?of2.d:(sel==='v'?(t.d||'RIO'):o);return html}).join('');}
 $('#tramos').addEventListener('change',e=>{const el=e.target,i=el.dataset.tr;if(i==null||el.dataset.f==='flete')return;const t=S.tr[+i];t[el.dataset.f]=el.value;if(el.dataset.f==='of'){t.flete='';if(el.value==='v'&&!t.d)t.d='RIO'}
