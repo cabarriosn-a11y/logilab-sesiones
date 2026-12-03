@@ -131,16 +131,19 @@ a{color:var(--gd)}
 </div></section>
 
 <section class="tab" id="t4"><div class="card">
- <h2><span class="paso">4</span>Haz el viaje en el gemelo digital</h2>
+ <h2><span class="paso">4</span>Haz el itinerario en el gemelo digital (mínimo 3 tramos)</h2>
  <div class="caso" id="c4"></div>
- <p class="small mut">🖥️ En el gemelo: usa tu <b>mismo documento</b>, la <b>ruta de tu pedido</b>, <b>tu vehículo</b>, el <b>peso de UN viaje</b> y los valores del SICETAC que consultaste (no los de práctica). Haz el alistamiento con honestidad y toma las decisiones explicando por qué. Copia aquí los datos del informe final.</p>
+ <p class="small mut">🖥️ En el gemelo: usa tu <b>mismo documento</b>, la <b>ruta de tu pedido</b>, <b>tu vehículo</b>, el <b>peso de UN viaje</b> y los valores del SICETAC que consultaste (no los de práctica). Después de entregar tu pedido <b>no regreses vacío</b>: en la bolsa de cargas de cada ciudad escoge despachos de retorno (consulta su flete en el SICETAC) hasta volver a Riohacha. Mínimo 3 tramos. Haz el alistamiento con honestidad y toma las decisiones explicando por qué. Copia aquí los datos del informe final.</p>
  <div class="row">
   <label>Código del viaje<input data-k="g_cod"></label>
   <label>Tiempo total (horas)<input data-k="g_h" inputmode="decimal"></label>
   <label>Retraso (horas, 0 si llegó a tiempo)<input data-k="g_ret" inputmode="decimal"></label>
   <label>Sobrecostos (COP)<input data-k="g_sc" inputmode="numeric"></label>
-  <label>Utilidad del viaje (COP)<input data-k="g_ut" inputmode="numeric"></label>
+  <label>Utilidad total del itinerario (COP)<input data-k="g_ut" inputmode="numeric"></label>
+  <label>Ingresos por fletes de todos los tramos (COP)<input data-k="g_ing" inputmode="numeric"></label>
+  <label>Km en vacío (%)<input data-k="g_kmv" inputmode="decimal"></label>
  </div>
+ <label>Tu itinerario (ciudades y carga de cada tramo)<input data-k="g_itin" placeholder="Ej.: Riohacha - Bogotá (mochilas) - Barranquilla (aseo) - Riohacha (cemento)"></label>
  <label>¿Cuál fue el imprevisto que más te costó? ¿Qué harías distinto en el alistamiento o en la decisión?</label><textarea data-k="g_exp"></textarea>
  <div class="btns"><button class="btn" data-rev="4">✔ Revisar</button></div><ul class="res" id="r4"></ul>
  <div class="btns"><button class="btn sec" data-ir="t3">← Atrás</button><button class="btn" data-ir="t5">Siguiente →</button></div>
@@ -149,7 +152,7 @@ a{color:var(--gd)}
 <section class="tab" id="t5">
  <div class="card">
   <h2><span class="paso">5</span>Informe para tu gerente</h2>
-  <label>Escribe en máximo 8 líneas tu recomendación: cómo despachar este pedido (estiba, vehículo, número de viajes), cuánto cuesta por caja, qué riesgos tiene la ruta y cómo prevenirlos.</label>
+  <label>Escribe en máximo 8 líneas tu recomendación: cómo despachar este pedido (estiba, vehículo, número de viajes), cuánto cuesta por caja, qué cargas de retorno conviene buscar para no volver vacío, qué riesgos tiene la ruta y cómo prevenirlos.</label>
   <textarea data-k="informe" style="min-height:150px"></textarea>
   <div id="resumen"></div>
  </div>
@@ -258,6 +261,8 @@ const REV={
 4(){const r=[];r.push(!S.g_cod||!/^\d+-\d+$/.test(S.g_cod.trim())?['bad','Copia el código del viaje tal como sale en el informe del gemelo (números-número).']:['ok','Código del viaje registrado.']);
  r.push(num('g_h')==null?['bad','Escribe el tiempo total.']:['ok',`Tiempo total: ${fmt(num('g_h'))} h.`]);
  r.push(num('g_ret')==null||num('g_sc')==null||num('g_ut')==null?['bad','Completa retraso, sobrecostos y utilidad.']:['ok',`Retraso ${fmt(num('g_ret'))} h · sobrecostos ${cop(num('g_sc'))} · utilidad ${cop(num('g_ut'))}.`]);
+ const seg=(S.g_itin||'').split(/→|->|>|–|—| - |,/).map(x=>x.trim()).filter(Boolean),it=seg.length;r.push(it<4?['bad','Escribe tu itinerario completo: mínimo 3 tramos (4 ciudades) y que termine en Riohacha.']:!/^riohacha/i.test(seg[seg.length-1]||'')?['warn','Tu itinerario debe terminar en Riohacha (la base).']:['ok',`Itinerario de ${it-1} tramos.`]);
+ r.push(num('g_ing')==null||num('g_kmv')==null?['bad','Completa los ingresos por fletes y el % de km en vacío.']:num('g_kmv')>40?['warn',`${fmt(num('g_kmv'))} % en vacío es mucho: ¿había una carga de retorno que te sirviera?`]:['ok',`Ingresos ${cop(num('g_ing'))} · ${fmt(num('g_kmv'))} % en vacío.`]);
  r.push((S.g_exp||'').trim().length<40?['bad','Explica el imprevisto más costoso y qué harías distinto (mínimo 40 caracteres).']:['ok','Reflexión escrita.']);
  return r}};
 const evaluar=i=>REV[i]().filter(Boolean);
@@ -284,7 +289,8 @@ ${ln(2)}
    ${S.s_exp||''}
 ${ln(3)}
 
-4. VIAJE (gemelo): código ${S.g_cod||'—'} · ${S.g_h||'?'} h · retraso ${S.g_ret||'?'} h · sobrecostos ${S.g_sc||'?'} · utilidad ${S.g_ut||'?'}
+4. ITINERARIO (gemelo): ${S.g_itin||'—'}
+   código ${S.g_cod||'—'} · ${S.g_h||'?'} h · retraso ${S.g_ret||'?'} h · ingresos ${S.g_ing||'?'} · km en vacío ${S.g_kmv||'?'} % · sobrecostos ${S.g_sc||'?'} · utilidad ${S.g_ut||'?'}
    ${S.g_exp||''}
 ${ln(4)}
 

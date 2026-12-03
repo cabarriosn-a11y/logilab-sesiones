@@ -63,6 +63,7 @@ textarea{min-height:80px}
 table{width:100%;border-collapse:collapse;font-size:.88rem}
 th,td{padding:6px 7px;border-bottom:1px solid var(--ln);text-align:left}
 th{background:#14261a;color:#f6f8f2}td.n,th.n{text-align:right;white-space:nowrap}
+.tr{border:1px solid var(--ln);border-left:6px solid var(--c,#39A900);border-radius:10px;padding:8px 10px;margin:8px 0}.tr h4{margin:0 0 4px;font-size:.95rem}
 .truck{font-size:26px;line-height:26px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
 .evm{font-size:22px;line-height:22px}
 footer{text-align:center;color:var(--mut);font-size:.85rem;padding:18px}
@@ -74,7 +75,7 @@ a{color:var(--gd)}
 <header>
  <div class="t"><small>LOGILAB SENA · GESTIÓN LOGÍSTICA · GEMELO DIGITAL</small>
  <h1>Gemelo digital de ruta · ¿Llega tu carga?</h1>
- <p>Planea un despacho desde Riohacha con el flete del SICETAC, alista el vehículo y sal a la carretera. En el camino vienen bloqueos, paros, averías y retenes: cada decisión cuesta tiempo y plata.</p></div>
+ <p>Planea un itinerario de varios tramos desde Riohacha con fletes del SICETAC y cargas de retorno para no volver vacío. Alista el vehículo y sal a la carretera: en el camino vienen bloqueos, paros, averías y retenes, y cada decisión cuesta tiempo y plata.</p></div>
  <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><a href="../../">Portal</a><a href="../mis-notas/">Mis notas</a><button type="button" id="tema">Tema</button></div>
 </header>
 
@@ -94,19 +95,23 @@ a{color:var(--gd)}
    <label>Nombre completo<input data-k="nombre" autocomplete="name"></label>
    <label>Ficha<input data-k="ficha" inputmode="numeric"></label>
   </div>
-  <label>Ruta<select id="ruta" data-k="ruta"></select></label>
+  <h3>Tramo 1 · Tu pedido (sale de Riohacha)</h3>
+  <label>Destino del pedido<select id="ruta" data-k="ruta"></select></label>
   <div id="rutaInfo" class="small mut"></div>
   <div class="row">
-   <label>Vehículo<select id="veh" data-k="veh"></select></label>
+   <label>Vehículo (el mismo para todo el itinerario)<select id="veh" data-k="veh"></select></label>
    <label>Peso de la carga (kg)<input data-k="pesoCarga" type="number" min="0" step="100"></label>
   </div>
-  <label>Carga que transportas<input data-k="mercancia" placeholder="Ej.: 540 cajas de sal en 9 estibas"></label>
-  <h3>Datos del SICETAC</h3>
-  <p class="small">Entra al <a href="https://plc.mintransporte.gov.co/Runt/SICETAC" target="_blank" rel="noopener">SICETAC</a>, consulta tu ruta con tu configuración y copia estos dos valores. Son la base de toda tu cuenta.</p>
+  <label>Carga que transportas<input data-k="mercancia" placeholder="Ej.: 300 cajas de mochilas en 20 estibas"></label>
+  <p class="small">Entra al <a href="https://plc.mintransporte.gov.co/Runt/SICETAC" target="_blank" rel="noopener">SICETAC</a>, consulta cada tramo con tu configuración y copia los valores.</p>
   <div class="row">
-   <label>Flete del SICETAC (COP)<input data-k="flete" type="number" min="0" step="1000"></label>
+   <label>Flete SICETAC del tramo 1 (COP)<input data-k="flete" type="number" min="0" step="1000"></label>
    <label>Valor hora de espera (COP/h)<input data-k="horaEsp" type="number" min="0" step="1000"></label>
   </div>
+  <h3>Tramos siguientes · ¡No regreses vacío!</h3>
+  <p class="small">Cuando llegues, busca en la <b>bolsa de cargas</b> de esa ciudad un despacho que te sirva. Necesitas <b>mínimo 3 tramos</b> y el último debe terminar en <b>Riohacha</b>, tu base. Si no hay carga que te sirva, puedes viajar vacío, pero esos kilómetros no te pagan.</p>
+  <div id="tramos"></div>
+  <div class="btns"><button class="btn sec sm" id="addT">＋ Agregar tramo</button><button class="btn sec sm" id="delT">− Quitar el último</button></div>
   <div class="btns"><button class="btn sec sm" id="practica">Usar valores de práctica (no oficiales)</button></div>
   <div id="planInfo"></div>
   <div class="btns"><button class="btn" data-ir="t2">Siguiente: alistar →</button></div>
@@ -176,12 +181,28 @@ const VEH={
  C2:{n:'Camión sencillo C2',vel:55,carga:8000,op:2800,espera:60000,flKm:6500},
  C3:{n:'Doble troque C3',vel:50,carga:17000,op:3800,espera:80000,flKm:8500},
  S33:{n:'Tractomula 3S3',vel:45,carga:34000,op:5200,espera:110000,flKm:11000}};
-// pts: [lat,lon,nombre]; zonas: tramos (km desde-hasta) con tipo de vía
-const RUTAS={
- MAI:{n:'Riohacha → Maicao (frontera)',km:78,pts:[[11.544,-72.907,'Riohacha'],[11.38,-72.76,'Cuestecitas (cruce)'],[11.25,-72.55,''],[11.379,-72.242,'Maicao']],desv:{n:'vía alterna por Albania',km:42},montana:false,paro:false},
- BAQ:{n:'Riohacha → Barranquilla (Troncal del Caribe)',km:285,pts:[[11.544,-72.907,'Riohacha'],[11.43,-73.06,'Camarones'],[11.25,-73.56,'Palomino'],[11.24,-73.85,'Guachaca'],[11.24,-74.2,'Santa Marta'],[11.007,-74.247,'Ciénaga'],[10.97,-74.4,'Tasajera'],[10.99,-74.62,'Palermo'],[10.964,-74.796,'Barranquilla']],desv:{n:'desvío por Valledupar y Bosconia',km:260},montana:false,paro:true},
- CTG:{n:'Riohacha → Cartagena',km:405,pts:[[11.544,-72.907,'Riohacha'],[11.25,-73.56,'Palomino'],[11.24,-74.2,'Santa Marta'],[11.007,-74.247,'Ciénaga'],[10.964,-74.796,'Barranquilla'],[10.75,-75.08,'Sabanalarga (cruce)'],[10.6,-75.3,'Arjona'],[10.391,-75.479,'Cartagena']],desv:{n:'vía al Mar por Puerto Colombia',km:35},montana:false,paro:true},
- BOG:{n:'Riohacha → Bogotá (por Valledupar y Bucaramanga)',km:1060,pts:[[11.544,-72.907,'Riohacha'],[11.17,-72.62,'Cuestecitas'],[10.77,-73.0,'San Juan del Cesar'],[10.463,-73.253,'Valledupar'],[9.975,-73.89,'Bosconia'],[8.957,-73.627,'Pailitas'],[8.31,-73.62,'Aguachica'],[7.76,-73.39,'San Alberto'],[7.119,-73.122,'Bucaramanga'],[6.555,-73.134,'San Gil'],[5.93,-73.62,'Barbosa'],[5.535,-73.367,'Tunja'],[4.711,-74.072,'Bogotá']],desv:{n:'desvío por Barrancabermeja y la Ruta del Sol',km:180},montana:true,paro:true}};
+/* red vial aproximada: nodos y tramos (km de práctica) */
+const N={RIO:[11.544,-72.907,'Riohacha'],CUE:[11.17,-72.62,'Cuestecitas'],MAI:[11.379,-72.242,'Maicao'],SJC:[10.77,-73.0,'San Juan del Cesar'],VUP:[10.463,-73.253,'Valledupar'],
+ BOS:[9.975,-73.89,'Bosconia'],PAL:[11.25,-73.56,'Palomino'],SMR:[11.24,-74.2,'Santa Marta'],CIE:[11.007,-74.247,'Ciénaga'],BAQ:[10.964,-74.796,'Barranquilla'],CTG:[10.391,-75.479,'Cartagena'],
+ SIN:[9.304,-75.398,'Sincelejo'],CAU:[7.986,-75.193,'Caucasia'],MDE:[6.244,-75.581,'Medellín'],AGU:[8.31,-73.62,'Aguachica'],SAL:[7.76,-73.39,'San Alberto'],BGA:[7.119,-73.122,'Bucaramanga'],
+ SGL:[6.555,-73.134,'San Gil'],TUN:[5.535,-73.367,'Tunja'],BOG:[4.711,-74.072,'Bogotá'],HON:[5.205,-74.735,'Honda']};
+const E=[['RIO','CUE',52],['CUE','MAI',30],['CUE','SJC',70],['SJC','VUP',72],['VUP','BOS',92],['BOS','AGU',225],['AGU','SAL',60],['SAL','BGA',105],['BGA','SGL',95],['SGL','TUN',170],['TUN','BOG',140],
+ ['SAL','HON',330],['HON','BOG',150],['HON','MDE',255],['RIO','PAL',85],['PAL','SMR',85],['SMR','CIE',35],['CIE','BAQ',70],['CIE','BOS',145],['BAQ','CTG',120],['CTG','SIN',185],['SIN','CAU',200],['CAU','MDE',280]];
+const MONT=new Set(['BGA','SGL','TUN','BOG','MDE']);
+const CIUD=['RIO','MAI','VUP','SMR','BAQ','CTG','MDE','BGA','BOG'];
+/* compatibilidad: destinos del tramo 1 (claves que ya guardaron los aprendices) */
+const DEST1={MAI:'MAI',BAQ:'BAQ',CTG:'CTG',BOG:'BOG'};
+/* bolsa de cargas de retorno (ejemplos de práctica) */
+const BOLSA={
+ BOG:[{d:'BAQ',c:'Productos de aseo para una distribuidora',kg:12000},{d:'MDE',c:'Papel y cartón',kg:16000},{d:'BGA',c:'Medicamentos (con cadena de custodia)',kg:6000},{d:'RIO',c:'Abarrotes para supermercados de Riohacha',kg:15000},{d:'CTG',c:'Maquinaria para exportar',kg:22000}],
+ BAQ:[{d:'RIO',c:'Cemento en bultos',kg:16000},{d:'BOG',c:'Alimentos importados del puerto',kg:20000},{d:'MAI',c:'Electrodomésticos',kg:7000},{d:'VUP',c:'Fertilizantes',kg:15000}],
+ CTG:[{d:'RIO',c:'Resinas plásticas',kg:14000},{d:'MDE',c:'Contenedor de importación',kg:24000},{d:'BAQ',c:'Insumos químicos no peligrosos',kg:10000},{d:'BOG',c:'Repuestos importados',kg:9000}],
+ MDE:[{d:'RIO',c:'Textiles y confecciones',kg:7000},{d:'BAQ',c:'Cerámica y pisos',kg:20000},{d:'BOG',c:'Confecciones',kg:6000}],
+ MAI:[{d:'RIO',c:'Mercancía para el comercio de Riohacha',kg:6000},{d:'BAQ',c:'Textiles',kg:8000},{d:'VUP',c:'Productos de aseo',kg:9000}],
+ BGA:[{d:'RIO',c:'Pollo y huevos (cadena de frío)',kg:8000},{d:'BOG',c:'Calzado',kg:5000},{d:'BAQ',c:'Tabaco y café',kg:14000}],
+ VUP:[{d:'RIO',c:'Lácteos (refrigerados)',kg:7000},{d:'BAQ',c:'Arroz empacado',kg:15000}],
+ SMR:[{d:'RIO',c:'Banano para mercados locales',kg:10000},{d:'BOG',c:'Carbón en bolsas',kg:18000}],
+ RIO:[{d:'MAI',c:'Sal en bultos',kg:12000},{d:'BAQ',c:'Artesanías wayuu',kg:3000}]};
 
 const CHECK=[
  {k:'manif',t:'Manifiesto electrónico de carga y remesa',d:'Sin manifiesto, la Policía de Tránsito puede inmovilizar el vehículo.'},
@@ -193,115 +214,159 @@ const CHECK=[
  {k:'amarre',t:'Carga asegurada: estibas zunchadas, carga amarrada y lona/puertas selladas',d:'Evita daños en curvas y frenadas.'},
  {k:'gps',t:'Ruta y puntos de descanso planeados; celular cargado',d:'Ayuda a decidir rápido si hay desvíos.'}];
 
+/* ---------- rutas sobre la red ---------- */
+const ADJ={};E.forEach(([a,b,k])=>{(ADJ[a]=ADJ[a]||[]).push([b,k]);(ADJ[b]=ADJ[b]||[]).push([a,k])});
+function camino(o,d){const dist={[o]:0},prev={},Q=new Set(Object.keys(N));while(Q.size){let u=null;for(const q of Q)if(dist[q]!=null&&(u==null||dist[q]<dist[u]))u=q;if(u==null)break;Q.delete(u);if(u===d)break;
+ for(const[v,k]of ADJ[u]||[])if(Q.has(v)&&(dist[v]==null||dist[u]+k<dist[v])){dist[v]=dist[u]+k;prev[v]=u}}
+ const p=[d];while(p[0]!==o&&prev[p[0]])p.unshift(prev[p[0]]);return{p,km:dist[d]||0}}
+function ruta(o,d){const c=camino(o,d),km=c.km;return{o,d,n:`${N[o][2]} → ${N[d][2]}`,km,pts:c.p.map(x=>N[x]),montana:c.p.some(x=>MONT.has(x)),paro:km>200,desv:{n:'desvío por una vía alterna',km:Math.round(km*.15+30)}}}
+
 /* ---------- estado ---------- */
 let S={};try{S=JSON.parse(localStorage.getItem(LSK))||{}}catch(e){}
 const save=()=>{try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}};
-S.ruta=S.ruta||'BAQ';S.veh=S.veh||'C3';S.chk=S.chk||{};S.intento=S.intento||0;
-$('#ruta').innerHTML=Object.entries(RUTAS).map(([k,r])=>`<option value="${k}">${r.n} · ${r.km} km</option>`).join('');
+S.ruta=DEST1[S.ruta]?S.ruta:'BAQ';S.veh=S.veh||'C3';S.chk=S.chk||{};S.intento=S.intento||0;S.tr=Array.isArray(S.tr)?S.tr:[];
+$('#ruta').innerHTML=Object.keys(DEST1).map(k=>`<option value="${k}">Riohacha → ${N[k][2]} · ${ruta('RIO',k).km} km</option>`).join('');
 $('#veh').innerHTML=Object.entries(VEH).map(([k,v])=>`<option value="${k}">${v.n} (carga útil ${fmt(v.carga/1000,1)} t)</option>`).join('');
-document.querySelectorAll('[data-k]').forEach(el=>{el.value=S[el.dataset.k]??'';el.addEventListener('input',()=>{S[el.dataset.k]=el.value;save();if(['ruta','veh','pesoCarga','flete','horaEsp'].includes(el.dataset.k)){planInfo();if(!V.run)dibRuta()}})});
+document.querySelectorAll('[data-k]').forEach(el=>{el.value=S[el.dataset.k]??'';el.addEventListener('input',()=>{S[el.dataset.k]=el.value;save();if(['ruta','veh'].includes(el.dataset.k)){encadenar();pintarTramos()}planInfo();if(!V.run)dibRutas()})});
 if(!S.ficha){S.ficha='3229854';document.querySelector('[data-k="ficha"]').value='3229854'}
 const num=k=>parseFloat(String(S[k]??'').replace(/\./g,'').replace(',','.'))||0;
+const numv=v=>parseFloat(String(v??'').replace(/\./g,'').replace(',','.'))||0;
 
-function plan(){const r=RUTAS[S.ruta],v=VEH[S.veh],hc=r.km/v.vel,desc=Math.floor(hc/10)*8;return{r,v,hc,desc,prom:Math.ceil((1+hc+desc)*1.2)}}
-function planInfo(){const p=plan(),f=num('flete'),he=num('horaEsp'),pc=num('pesoCarga');
- $('#rutaInfo').textContent=`${p.r.km} km · paradas: ${p.r.pts.filter(x=>x[2]).map(x=>x[2]).join(' → ')}`;
- let h=`<div class="box info">Tiempo de manejo estimado: <b>${dur(p.hc)}</b>${p.desc?` + ${p.desc} h de descanso obligatorio del conductor`:''}. Sales a las 5:00 a. m. y le prometes al cliente entregar en <b>${p.prom} horas</b> (con 20 % de colchón). Cada hora de retraso después de eso cuesta <b>${cop(50000)}</b> de penalidad.</div>`;
- if(pc>p.v.carga)h+=`<div class="box bad">Tu carga (${fmt(pc)} kg) pasa la carga útil del ${p.v.n} (${fmt(p.v.carga)} kg). Así vas a tener problemas en la báscula.</div>`;
- if(f&&p.r.km)h+=`<div class="small mut">Flete por km: ${cop(f/p.r.km)} · costo de operación de práctica: ${cop(p.v.op)}/km.</div>`;
+/* itinerario: tramo 1 (pedido) + tramos de S.tr */
+function itinerario(){const v=VEH[S.veh],T=[{o:'RIO',d:S.ruta,carga:S.mercancia||'Pedido del taller',kg:num('pesoCarga'),flete:num('flete'),vacio:false}];
+ let o=S.ruta;S.tr.forEach(t=>{const of=t.of!=null&&t.of!==''&&t.of!=='v'?(BOLSA[o]||[])[+t.of]:null;
+  if(t.of==null||t.of===''){T.push({o,d:o,carga:'(sin escoger)',kg:0,flete:0,vacio:true,pend:true});return}
+  T.push(of?{o,d:of.d,carga:of.c,kg:of.kg,flete:numv(t.flete),vacio:false}:{o,d:t.d||'RIO',carga:'(vacío)',kg:0,flete:0,vacio:true});o=T[T.length-1].d});
+ return T.map(t=>{const r=ruta(t.o,t.d),hc=r.km/v.vel,desc=Math.floor(hc/10)*8;return{...t,r,hc,prom:Math.ceil((hc+desc+(t.vacio?0:6))*1.2)}})}
+function encadenar(){let o=S.ruta;S.tr.forEach(t=>{if(t.o==null)t.o=o;else if(t.o!==o){t.o=o;t.of='';t.d='';t.flete=''}const of=t.of!==''&&t.of!=null&&t.of!=='v'?(BOLSA[o]||[])[+t.of]:null;o=of?of.d:(t.of==='v'?(t.d||'RIO'):o)});save()}
+function pintarTramos(){encadenar();const v=VEH[S.veh];let o=S.ruta;
+ $('#tramos').innerHTML=S.tr.map((t,i)=>{const of=BOLSA[o]||[],sel=t.of??'';const opts=of.map((x,j)=>{const no=x.kg>v.carga;return `<option value="${j}" ${String(sel)===String(j)?'selected':''} ${no?'disabled':''}>${esc(x.c)} → ${N[x.d][2]} · ${fmt(x.kg/1000,1)} t${no?' (no cabe en tu vehículo)':''}</option>`}).join('');
+  const html=`<div class="tr" style="--c:${['#f59e0b','#3b82f6','#a855f7','#ef4444','#14b8a6'][i%5]}"><h4>Tramo ${i+2} · sale de ${N[o][2]}</h4>
+   <label>Carga de la bolsa de ${N[o][2]}<select data-tr="${i}" data-f="of"><option value="">Escoge…</option>${opts}<option value="v" ${sel==='v'?'selected':''}>Viajar vacío</option></select></label>
+   ${sel==='v'?`<label>Destino (vacío)<select data-tr="${i}" data-f="d">${CIUD.filter(c=>c!==o).map(c=>`<option value="${c}" ${t.d===c?'selected':''}>${N[c][2]}</option>`).join('')}</select></label>`:''}
+   ${sel!==''&&sel!=='v'?`<label>Flete SICETAC de este tramo (COP)<input data-tr="${i}" data-f="flete" type="number" min="0" step="1000" value="${esc(t.flete||'')}"></label>`:''}
+   <div class="small mut">${sel===''?'':(()=>{const of2=sel==='v'?null:of[+sel],d=of2?of2.d:(t.d||'RIO');return `${N[o][2]} → ${N[d][2]} · ${ruta(o,d).km} km`})()}</div></div>`;
+  const of2=sel!==''&&sel!=='v'?of[+sel]:null;o=of2?of2.d:(sel==='v'?(t.d||'RIO'):o);return html}).join('');}
+$('#tramos').addEventListener('change',e=>{const el=e.target,i=el.dataset.tr;if(i==null||el.dataset.f==='flete')return;const t=S.tr[+i];t[el.dataset.f]=el.value;if(el.dataset.f==='of'){t.flete='';if(el.value==='v'&&!t.d)t.d='RIO'}
+ for(let j=+i+1;j<S.tr.length;j++){S.tr[j].of='';S.tr[j].flete='';S.tr[j].d=''}save();pintarTramos();planInfo();dibRutas()});
+$('#tramos').addEventListener('input',e=>{const el=e.target;if(el.dataset.f==='flete'){S.tr[+el.dataset.tr].flete=el.value;save();planInfo()}});
+$('#addT').onclick=()=>{S.tr.push({of:'',flete:'',d:''});save();pintarTramos();planInfo()};
+$('#delT').onclick=()=>{S.tr.pop();save();pintarTramos();planInfo();dibRutas()};
+if(!S.tr.length){S.tr=[{of:'',flete:'',d:''},{of:'',flete:'',d:''}];save()}
+
+function validar(){const T=itinerario(),f=[];
+ if(T.length<3)f.push('mínimo 3 tramos');
+ S.tr.forEach((t,i)=>{if(t.of===''||t.of==null)f.push(`escoger la carga del tramo ${i+2}`);else if(t.of!=='v'&&!numv(t.flete))f.push(`flete del tramo ${i+2}`)});
+ if(T[T.length-1].d!=='RIO')f.push('que el último tramo termine en Riohacha');
+ if(!num('flete'))f.push('flete del tramo 1');if(!num('horaEsp'))f.push('valor hora de espera');if(!num('pesoCarga'))f.push('peso de la carga');
+ return f}
+function planInfo(){const T=itinerario().filter(t=>!t.pend),v=VEH[S.veh],r1=T[0].r,pc=num('pesoCarga');
+ $('#rutaInfo').textContent=`${r1.km} km · ${r1.pts.map(x=>x[2]).join(' → ')}`;
+ const km=T.reduce((s,t)=>s+t.r.km,0),kmV=T.filter(t=>t.vacio).reduce((s,t)=>s+t.r.km,0),ing=T.reduce((s,t)=>s+(t.flete||0),0);
+ let h=`<div class="box info">Itinerario: <b>${T.map(t=>N[t.o][2]).join(' → ')} → ${N[T[T.length-1].d][2]}</b> · ${T.length} tramos · <b>${fmt(km)} km</b>, de ellos <b>${fmt(kmV)} km en vacío (${km?fmt(kmV/km*100,1):0} %)</b>. Ingresos por fletes: <b>${cop(ing)}</b>. Costo de operación de práctica: ${cop(km*v.op)}.</div>`;
+ h+=`<div class="small mut">Cada tramo con carga tiene su promesa de entrega (incluye 6 h de cargue y descargue); cada hora de retraso cuesta ${cop(50000)}. Sales a las 5:00 a. m.</div>`;
+ if(pc>v.carga)h+=`<div class="box bad">Tu carga (${fmt(pc)} kg) pasa la carga útil del ${v.n} (${fmt(v.carga)} kg). Así vas a tener problemas en la báscula.</div>`;
+ const f=validar();if(f.length)h+=`<div class="box warn small">Para salir te falta: ${f.join(', ')}.</div>`;
  $('#planInfo').innerHTML=h}
-$('#practica').onclick=()=>{const p=plan();S.flete=String(Math.round(p.r.km*p.v.flKm/1000)*1000);S.horaEsp=String(p.v.espera);S.practica=true;
- document.querySelector('[data-k="flete"]').value=S.flete;document.querySelector('[data-k="horaEsp"]').value=S.horaEsp;save();planInfo();
+$('#practica').onclick=()=>{const T=itinerario(),v=VEH[S.veh];S.flete=String(Math.round(T[0].r.km*v.flKm/1000)*1000);S.horaEsp=String(v.espera);
+ S.tr.forEach((t,i)=>{if(t.of!==''&&t.of!=='v'){t.flete=String(Math.round(T[i+1].r.km*v.flKm*.9/1000)*1000)}});S.practica=true;
+ document.querySelector('[data-k="flete"]').value=S.flete;document.querySelector('[data-k="horaEsp"]').value=S.horaEsp;save();pintarTramos();planInfo();
  $('#planInfo').insertAdjacentHTML('afterbegin','<div class="box warn">Pusiste valores de práctica. No son del SICETAC: tu informe lo dirá.</div>')};
 
 /* checklist */
 $('#check').innerHTML=CHECK.map(c=>`<label class="chk"><input type="checkbox" data-c="${c.k}" ${S.chk[c.k]?'checked':''}><span>${c.t}<small>${c.d}</small></span></label>`).join('');
 $('#check').addEventListener('change',e=>{const c=e.target.dataset.c;if(c){S.chk[c]=e.target.checked;save()}});
 
-/* ---------- azar con semilla (el instructor puede repetir el viaje) ---------- */
+/* ---------- azar con semilla ---------- */
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
 
-/* ---------- catálogo de eventos ---------- */
-function eventos(rnd,p,ck){const r=p.r,v=p.v,L=[],pos=(a,b)=>Math.round(r.km*(a+(b-a)*rnd())),entre=(a,b)=>a+(b-a)*rnd();
- const opDesv=()=>({t:`Tomar el ${r.desv.n}`,d:`+${r.desv.km} km de recorrido, menos espera`,f:()=>({km:r.desv.km,h:r.desv.km/v.vel+1,cop:r.desv.km*v.op+90000,txt:`desvío de ${r.desv.km} km (combustible, desgaste y peajes extra)`})});
- // 1. bloqueo (siempre)
- L.push({km:pos(.25,.55),ic:'⛔',t:'Bloqueo de la vía',d:'Una protesta comunitaria cerró la vía. La Policía calcula que puede durar entre 6 y 30 horas.',
+/* ---------- eventos de un tramo ---------- */
+function eventos(rnd,tr,v,ck,ti){const r=tr.r,L=[],pos=(a,b)=>Math.max(1,Math.round(r.km*(a+(b-a)*rnd()))),entre=(a,b)=>a+(b-a)*rnd();
+ const opDesv=()=>({t:`Tomar un ${r.desv.n}`,d:`+${r.desv.km} km de recorrido, menos espera`,f:()=>({km:r.desv.km,h:r.desv.km/v.vel+1,cop:r.desv.km*v.op+90000,txt:`desvío de ${r.desv.km} km (combustible, desgaste y peajes extra)`})});
+ const largo=r.km>150;
+ if(ti===0||rnd()<(largo?.35:.15))L.push({km:pos(.25,.6),ic:'⛔',t:'Bloqueo de la vía',d:'Una protesta comunitaria cerró la vía. La Policía calcula que puede durar entre 6 y 30 horas.',
   o:[{t:'Esperar en la fila hasta que abran',d:'No gastas más combustible, pero no sabes cuánto tiempo pierdes',f:()=>{const h=Math.round(entre(6,30));return{h,cop:h*num('horaEsp'),espera:h,txt:`${h} h de espera`}}},
      opDesv(),
-     {t:'Regresar a la base y reprogramar para mañana',d:'Pierdes el día y el recorrido hecho',f:()=>({h:24,cop:2*V.km*v.op,txt:'regreso a la base y salida al día siguiente',volver:true})}]});
- // 2. avería
- if(rnd()<(ck.mec?.35:.8)){const grave=rnd()<(ck.mec?.3:.65);
+     {t:'Regresar al origen del tramo y salir mañana',d:'Pierdes el día y el recorrido hecho',f:()=>({h:24,cop:2*V.km*v.op,txt:'regreso al origen y salida al día siguiente',volver:true})}]});
+ if(rnd()<(ck.mec?.2:.45)*(ti===0?1.4:1)){const grave=rnd()<(ck.mec?.3:.6);
   if(!grave)L.push({km:pos(.1,.9),ic:'🛞',t:'Llanta pinchada',d:ck.rep?'Se pinchó una llanta trasera. Llevas repuesto revisado.':'Se pinchó una llanta trasera y NO llevas repuesto en buen estado.',
    o:ck.rep?[{t:'Cambiarla con el repuesto',d:'1 hora de trabajo del conductor',f:()=>({h:1,cop:0,txt:'cambio con repuesto'})},{t:'Llamar a un montallantas',d:'Más lento y se paga el servicio',f:()=>({h:3,cop:250000,txt:'servicio de montallantas'})}]
     :[{t:'Llamar a un montallantas',d:'Te toca esperar que llegue',f:()=>{const h=Math.round(entre(3,6));return{h,cop:450000,txt:`${h} h esperando montallantas y llanta nueva`}}},{t:'Seguir despacio hasta el pueblo más cercano',d:'Puedes dañar el rin y la carga',f:()=>rnd()<.5?{h:2,cop:900000,txt:'se dañó el rin: rin y llanta nuevos'}:{h:2,cop:300000,txt:'llegó al pueblo y reparó la llanta'}}]});
   else L.push({km:pos(.15,.85),ic:'🔧',t:'Avería grave: el motor se recalienta',d:'El conductor detiene el vehículo. El mecánico dice que es la bomba de agua.',
    o:[{t:'Grúa y taller en la ciudad más cercana',d:'Seguro pero lento y costoso',f:()=>{const h=Math.round(entre(10,20));return{h,cop:Math.round(entre(1.5,3)*1e6),txt:`grúa y taller (${h} h)`}}},
-      {t:'Contratar otro vehículo y transbordar la carga',d:'Pagas parte de otro flete y el cargue/descargue',f:()=>({h:6,cop:Math.round(num('flete')*.45)+300000,txt:'transbordo a otro vehículo (45 % de otro flete + cargue)'})},
+      ...(tr.vacio?[]:[{t:'Contratar otro vehículo y transbordar la carga',d:'Pagas parte de otro flete y el cargue/descargue',f:()=>({h:6,cop:Math.round((tr.flete||0)*.45)+300000,txt:'transbordo a otro vehículo (45 % de otro flete + cargue)'})}]),
       {t:'Reparación en la vía con un mecánico local',d:'Más barato, pero puede volver a fallar',f:()=>rnd()<.35?{h:14,cop:1400000,txt:'la reparación no aguantó: volvió a fallar y tocó grúa'}:{h:5,cop:600000,txt:'reparación en vía que sí funcionó'}}]})}
- // 3. retén / báscula
- {const pc=num('pesoCarga'),sobre=pc>v.carga,faltan=!ck.manif||!ck.docs||!ck.kit;
-  L.push({km:pos(.3,.8),ic:'👮',t:'Retén y báscula',d:`La Policía de Tránsito y la báscula revisan documentos y peso.${sobre?` Tu carga pesa ${fmt(pc)} kg y el vehículo carga ${fmt(v.carga)} kg.`:''}`,auto:true,
+ if(ti===0||rnd()<.3){const sobre=tr.kg>v.carga,cks=ti===0?ck:{...ck,manif:ck.manif};
+  L.push({km:pos(.3,.8),ic:'👮',t:'Retén y báscula',d:`La Policía de Tránsito y la báscula revisan documentos y peso.${sobre?` Tu carga pesa ${fmt(tr.kg)} kg y el vehículo carga ${fmt(v.carga)} kg.`:''}`,auto:true,
    f:()=>{let h=.5,c=0,t=[];if(sobre){h+=6;c+=1500000;t.push('sobrepeso: multa y descargue del excedente')}
-    if(!ck.manif){h+=12;c+=1000000;t.push('sin manifiesto: inmovilización')}else if(!ck.docs){h+=8;c+=1000000;t.push('documentos vencidos: comparendo e inmovilización')}
-    if(!ck.kit){c+=470000;t.push('sin kit de carretera: comparendo')}
+    if(!tr.vacio&&!cks.manif){h+=12;c+=1000000;t.push('sin manifiesto: inmovilización')}else if(!cks.docs){h+=8;c+=1000000;t.push('documentos vencidos: comparendo e inmovilización')}
+    if(!cks.kit){c+=470000;t.push('sin kit de carretera: comparendo')}
     return{h,cop:c,txt:t.length?t.join('; '):'todo en regla, siguió en 30 min'}}})}
- // 4. paro nacional (rutas largas)
- if(r.paro&&rnd()<(r.km>500?.7:.35))L.push({km:pos(.05,.4),ic:'🚧',t:'Paro camionero',d:'Hay concentraciones de camioneros en la vía. Se anuncia que puede durar varios días.',
+ if(r.paro&&!tr.vacio&&rnd()<(r.km>500?.45:.2))L.push({km:pos(.05,.4),ic:'🚧',t:'Paro camionero',d:'Hay concentraciones de camioneros en la vía. Se anuncia que puede durar varios días.',
   o:[{t:'Esperar en un parqueadero seguro',d:'Pagas parqueadero y horas de espera',f:()=>{const h=Math.round(entre(24,60));return{h,cop:h*num('horaEsp')+Math.ceil(h/24)*60000,espera:h,txt:`${h} h en parqueadero seguro`}}},
      {t:'Seguir en caravana con escolta de la Policía',d:'Más rápido, pero hay riesgo de daños',f:()=>rnd()<.25?{h:8,cop:1800000,txt:'caravana: le rompieron el parabrisas y una luz'}:{h:6,cop:0,txt:'caravana sin novedad'}},
-     {t:'Devolver la carga y cancelar el despacho',d:'El cliente busca otro transportador',f:()=>({h:4,cop:num('flete')*.5,txt:'despacho cancelado: se pierde la mitad del flete',fin:true})}]});
- // 5. derrumbe o lluvia
- if(r.montana&&rnd()<.75)L.push({km:pos(.7,.95),ic:'⛰️',t:'Derrumbe en la vía',d:'Un derrumbe tapó un carril. La maquinaria está trabajando.',
+     {t:'Devolver la carga al cliente y seguir vacío',d:'Pierdes el flete de este tramo y te cobran la mitad como penalidad',f:()=>({h:4,cop:(tr.flete||0)*.5,txt:'carga devuelta: se pierde el flete del tramo y se paga la mitad de penalidad',cancel:true})}]});
+ if(r.montana&&rnd()<.6)L.push({km:pos(.6,.95),ic:'⛰️',t:'Derrumbe en la vía',d:'Un derrumbe tapó un carril. La maquinaria está trabajando.',
   o:[{t:'Esperar que despejen',d:'Paso a un carril con turnos',f:()=>{const h=Math.round(entre(6,16));return{h,cop:h*num('horaEsp'),espera:h,txt:`${h} h esperando la remoción`}}},opDesv()]});
- else if(rnd()<.6)L.push({km:pos(.2,.9),ic:'🌧️',t:'Aguacero fuerte',d:'Llueve muy fuerte y la visibilidad es mala.',
-  o:[{t:'Seguir con precaución, a menos velocidad',d:'Más lento y algo de riesgo',f:()=>rnd()<(ck.amarre?.1:.4)?{h:2,cop:800000,txt:ck.amarre?'frenada brusca: daño menor de carga':'la carga no iba bien amarrada: se cayó y se averió parte'}:{h:1.5,cop:0,txt:'siguió despacio sin novedad'}},
+ else if(rnd()<.45)L.push({km:pos(.2,.9),ic:'🌧️',t:'Aguacero fuerte',d:'Llueve muy fuerte y la visibilidad es mala.',
+  o:[{t:'Seguir con precaución, a menos velocidad',d:'Más lento y algo de riesgo',f:()=>rnd()<(tr.vacio?.05:ck.amarre?.1:.4)?{h:2,cop:800000,txt:ck.amarre?'frenada brusca: daño menor':'la carga no iba bien amarrada: se cayó y se averió parte'}:{h:1.5,cop:0,txt:'siguió despacio sin novedad'}},
      {t:'Detenerse en una estación hasta que escampe',d:'Pierdes un par de horas, cero riesgo',f:()=>({h:2.5,cop:0,txt:'esperó a que escampara'})}]});
+ while(L.length>(ti===0?4:3))L.splice(Math.floor(rnd()*L.length),1);
  return L.sort((a,b)=>a.km-b.km)}
 
 /* ---------- mapa ---------- */
 const map=L.map('mapa',{zoomControl:true,attributionControl:true}).setView([8.5,-74],6);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,attribution:'© OpenStreetMap'}).addTo(map);
-let capa=L.layerGroup().addTo(map),truck=null,lineaHecha=null,cum=[];
+let capa=L.layerGroup().addTo(map),truck=null,lineaHecha=null;
+const COLT=['#39A900','#f59e0b','#3b82f6','#a855f7','#ef4444','#14b8a6'];
 const hav=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
-function punto(km){const r=RUTAS[S.ruta],f=Math.max(0,Math.min(1,km/r.km)),tot=cum[cum.length-1],d=f*tot;
- for(let i=1;i<cum.length;i++)if(d<=cum[i]){const t=(d-cum[i-1])/(cum[i]-cum[i-1]||1),a=r.pts[i-1],b=r.pts[i];return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
- return r.pts[r.pts.length-1].slice(0,2)}
-function dibRuta(){capa.clearLayers();const r=RUTAS[S.ruta];cum=[0];for(let i=1;i<r.pts.length;i++)cum.push(cum[i-1]+hav(r.pts[i-1],r.pts[i]));
- const ll=r.pts.map(p=>[p[0],p[1]]);L.polyline(ll,{color:'#14261a',weight:7,opacity:.5}).addTo(capa);L.polyline(ll,{color:'#7fd34a',weight:4,dashArray:'8 6'}).addTo(capa);
- lineaHecha=L.polyline([ll[0]],{color:'#39A900',weight:6}).addTo(capa);
- r.pts.forEach((p,i)=>{if(p[2])L.circleMarker([p[0],p[1]],{radius:i==0||i==r.pts.length-1?8:5,color:'#14261a',fillColor:i==r.pts.length-1?'#c0392b':'#fff',fillOpacity:1,weight:2}).bindTooltip(p[2],{permanent:i==0||i==r.pts.length-1,direction:'top'}).addTo(capa)});
- truck=L.marker(ll[0],{icon:L.divIcon({className:'',html:'<div class="truck">🚚</div>',iconSize:[30,30],iconAnchor:[15,15]}),zIndexOffset:1000}).addTo(capa);
- map.fitBounds(L.latLngBounds(ll).pad(.25))}
+function punto(r,km){const pts=r.pts,cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+hav(pts[i-1],pts[i]));const f=Math.max(0,Math.min(1,km/(r.km||1))),d=f*cum[cum.length-1];
+ for(let i=1;i<cum.length;i++)if(d<=cum[i]){const t=(d-cum[i-1])/(cum[i]-cum[i-1]||1),a=pts[i-1],b=pts[i];return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
+ return pts[pts.length-1].slice(0,2)}
+function dibRutas(){capa.clearLayers();const T=V.T||itinerario().filter(t=>!t.pend),all=[];
+ T.forEach((t,i)=>{const ll=t.r.pts.map(p=>[p[0],p[1]]);all.push(...ll);L.polyline(ll,{color:'#14261a',weight:7,opacity:.35}).addTo(capa);
+  L.polyline(ll,{color:COLT[i%COLT.length],weight:4,dashArray:t.vacio?'3 8':'8 6',opacity:.95}).bindTooltip(`Tramo ${i+1}: ${t.r.n}${t.vacio?' (vacío)':''}`).addTo(capa)});
+ const ciudades=new Set();T.forEach(t=>{ciudades.add(t.o);ciudades.add(t.d)});
+ ciudades.forEach(c=>L.circleMarker([N[c][0],N[c][1]],{radius:c==='RIO'?9:7,color:'#14261a',fillColor:c==='RIO'?'#39A900':'#fff',fillOpacity:1,weight:2}).bindTooltip(N[c][2],{permanent:true,direction:'top'}).addTo(capa));
+ lineaHecha=L.polyline([],{color:'#14261a',weight:6}).addTo(capa);
+ const p0=V.T?punto(V.T[V.ti].r,V.km):[N.RIO[0],N.RIO[1]];
+ truck=L.marker(p0,{icon:L.divIcon({className:'',html:'<div class="truck">🚚</div>',iconSize:[30,30],iconAnchor:[15,15]}),zIndexOffset:1000}).addTo(capa);
+ if(all.length)map.fitBounds(L.latLngBounds(all).pad(.15))}
 
 /* ---------- simulación ---------- */
 let V={run:false};
-function nuevoViaje(){const p=plan(),ck={...S.chk},seed=hash((S.doc||'anon')+'|'+S.ruta+'|'+S.veh+'|'+S.intento),rnd=rng(seed);
+function nuevoViaje(){const T=itinerario(),v=VEH[S.veh],ck={...S.chk},seed=hash((S.doc||'anon')+'|'+S.ruta+'|'+S.veh+'|'+S.intento),rnd=rng(seed);
  const alist=Object.values(ck).filter(Boolean).length?1:0;
- V={run:false,p,ck,seed,rnd,km:0,t:alist,manejo:0,ev:eventos(rnd,p,ck),i:0,log:[],extra:0,espera:0,kmExtra:0,dec:[],fin:false,cancel:false,pend:null};
+ V={run:false,T,v,ck,seed,rnd,ti:0,km:0,t:alist,manejo:0,log:[],R:[],dec:[],fin:false,pend:null};
+ T.forEach((t,i)=>t.ev=eventos(rnd,t,v,ck,i));
  S.intento++;save();$('#log').innerHTML='';
- log(`Sale de ${p.r.pts[0][2]} con ${p.v.n}${alist?' después de 1 h de alistamiento':' sin alistamiento'}. Promesa de entrega: ${p.prom} h.`);
- dibRuta();kpis()}
+ log(`Sale de Riohacha con ${v.n}${alist?' después de 1 h de alistamiento':' sin alistamiento'}. Itinerario de ${T.length} tramos.`);
+ iniTramo();dibRutas();kpis()}
+function iniTramo(){const t=V.T[V.ti];V.km=0;V.i=0;V.tIni=V.t;V.R[V.ti]={extra:0,espera:0,kmExtra:0,cancel:false,ini:V.t};
+ if(!t.vacio){V.t+=3;log(`Tramo ${V.ti+1}: cargue de ${t.carga} (${fmt(t.kg)} kg) en ${N[t.o][2]}: 3 h.`)}else log(`Tramo ${V.ti+1}: sale VACÍO de ${N[t.o][2]} hacia ${N[t.d][2]}.`)}
 function log(t){V.log.push({t:V.t,txt:t});$('#log').insertAdjacentHTML('afterbegin',`<li><b>${hhmm(V.t)}</b> · ${esc(t)}</li>`)}
 let last=0;
 function tick(ts){if(!V.run){last=0;return}const dt=last?Math.min(.1,(ts-last)/1000):0;last=ts;
- const p=V.p,rate=+$('#vel').value*1.2,dh=dt*rate,ev=V.ev[V.i];
- // descanso del conductor
+ const t=V.T[V.ti],v=V.v,rate=+$('#vel').value*1.2*Math.max(1,t.r.km/400),dh=dt*rate,ev=t.ev[V.i];
  if(V.manejo>=10){V.t+=8;V.manejo=0;log('Descanso obligatorio del conductor: 8 h.');}
- let km=V.km+p.v.vel*dh;
- if(ev&&km>=ev.km){km=ev.km;V.t+=(ev.km-V.km)/p.v.vel;V.manejo+=(ev.km-V.km)/p.v.vel;V.km=km;mover();evento(ev);return}
- if(km>=p.r.km){V.t+=(p.r.km-V.km)/p.v.vel;V.km=p.r.km;mover();terminar();return}
+ let km=V.km+v.vel*dh;
+ if(ev&&km>=ev.km){V.t+=(ev.km-V.km)/v.vel;V.manejo+=(ev.km-V.km)/v.vel;V.km=ev.km;mover();evento(ev);return}
+ if(km>=t.r.km){V.t+=(t.r.km-V.km)/v.vel;V.manejo+=(t.r.km-V.km)/v.vel;V.km=t.r.km;mover();finTramo();return}
  V.t+=dh;V.manejo+=dh;V.km=km;mover();requestAnimationFrame(tick)}
-function mover(){const ll=punto(V.km);truck.setLatLng(ll);const r=RUTAS[S.ruta],pts=[];for(let k=0;k<=V.km;k+=r.km/120)pts.push(punto(k));pts.push(ll);lineaHecha.setLatLngs(pts);
- $('#prog').style.width=(V.km/r.km*100)+'%';kpis()}
+function mover(){const t=V.T[V.ti],ll=punto(t.r,V.km);truck.setLatLng(ll);const pts=[];for(let k=0;k<=V.km;k+=t.r.km/120)pts.push(punto(t.r,k));pts.push(ll);lineaHecha.setLatLngs(pts);
+ const tot=V.T.reduce((s,x)=>s+x.r.km,0),hecho=V.T.slice(0,V.ti).reduce((s,x)=>s+x.r.km,0)+V.km;$('#prog').style.width=(hecho/tot*100)+'%';kpis()}
+function finTramo(){pausa();const t=V.T[V.ti],R=V.R[V.ti];if(!t.vacio&&!R.cancel){V.t+=3;log(`Llega a ${N[t.d][2]} y descarga: 3 h.`)}else log(`Llega a ${N[t.d][2]}${t.vacio||R.cancel?' vacío':''}.`);
+ R.horas=V.t-R.ini;R.retraso=t.vacio||R.cancel?0:Math.max(0,R.horas-t.prom);
+ if(V.ti<V.T.length-1){V.ti++;iniTramo();mover();setTimeout(()=>{if(!V.fin)play()},600);return}
+ terminar()}
 function play(){if(V.fin)return;if(V.pend){$('#evento').scrollIntoView({behavior:'smooth',block:'center'});return}
  V.run=!V.run;$('#play').textContent=V.run?'⏸ Pausar':'▶ Avanzar';if(V.run)requestAnimationFrame(tick)}
 $('#play').onclick=play;
 function pausa(){V.run=false;$('#play').textContent='▶ Avanzar'}
-
-function evento(ev){pausa();V.pend=ev;const ll=punto(ev.km);L.marker(ll,{icon:L.divIcon({className:'',html:`<div class="evm">${ev.ic}</div>`,iconSize:[24,24],iconAnchor:[12,12]})}).bindTooltip(ev.t).addTo(capa);
+function evento(ev){pausa();V.pend=ev;const t=V.T[V.ti],ll=punto(t.r,ev.km);L.marker(ll,{icon:L.divIcon({className:'',html:`<div class="evm">${ev.ic}</div>`,iconSize:[24,24],iconAnchor:[12,12]})}).bindTooltip(ev.t).addTo(capa);
  if(ev.auto){const r=ev.f();aplicar(ev,null,r,'(control obligatorio)');return}
- $('#evento').innerHTML=`<div class="evento"><h3>${ev.ic} ${esc(ev.t)} · km ${ev.km}</h3><p style="margin:0 0 6px">${esc(ev.d)}</p>
+ $('#evento').innerHTML=`<div class="evento"><h3>${ev.ic} ${esc(ev.t)} · tramo ${V.ti+1}, km ${ev.km}</h3><p style="margin:0 0 6px">${esc(ev.d)}</p>
   ${ev.o.map((o,i)=>`<button class="opc" data-o="${i}"><b>${esc(o.t)}</b><span>${esc(o.d)}</span></button>`).join('')}
   <label>¿Por qué escoges esa opción?<textarea id="porque" style="min-height:60px" placeholder="Piensa en tiempo, costo, riesgo y en el cliente"></textarea></label>
   <div class="btns"><button class="btn" id="decidir" disabled>Decidir</button></div><div id="evErr"></div></div>`;
@@ -309,66 +374,69 @@ function evento(ev){pausa();V.pend=ev;const ll=punto(ev.km);L.marker(ll,{icon:L.
  $('#decidir').onclick=()=>{const pq=$('#porque').value.trim();if(pq.length<15){$('#evErr').innerHTML='<div class="box warn">Explica tu decisión (mínimo 15 caracteres).</div>';return}
   const o=ev.o[sel];aplicar(ev,o,o.f(),pq)};
  ir('t3');$('#evento').scrollIntoView({behavior:'smooth',block:'center'});map.panTo(ll)}
-function aplicar(ev,o,r,pq){V.t+=r.h;if(r.h>=8)V.manejo=0;V.extra+=r.cop||0;V.espera+=r.espera||0;V.kmExtra+=r.km||0;
- V.dec.push({km:ev.km,ev:ev.t,op:o?o.t:'—',txt:r.txt,h:r.h,cop:r.cop||0,pq});
+function aplicar(ev,o,r,pq){const R=V.R[V.ti];V.t+=r.h;if(r.h>=8)V.manejo=0;R.extra+=r.cop||0;R.espera+=r.espera||0;R.kmExtra+=r.km||0;if(r.cancel)R.cancel=true;
+ V.dec.push({tramo:V.ti+1,km:ev.km,ev:ev.t,op:o?o.t:'—',txt:r.txt,h:r.h,cop:r.cop||0,pq});
  log(`${ev.ic} ${ev.t}: ${o?o.t.toLowerCase()+' → ':''}${r.txt}. +${dur(r.h)}${r.cop?', '+cop(r.cop):''}.`);
  $('#evento').innerHTML=`<div class="box ${r.cop>1e6||r.h>12?'bad':r.cop||r.h>2?'warn':'ok'}">${ev.ic} ${esc(r.txt)}: <b>+${dur(r.h)}</b>${r.cop?` y <b>${cop(r.cop)}</b>`:''}.</div>`;
  V.pend=null;V.i++;kpis();
- if(r.fin){V.cancel=true;terminar();return}
- if(r.volver){log('Vuelve a salir al día siguiente desde la base.');V.km=0;V.manejo=0;V.ev=V.ev.filter((e,j)=>j>=V.i).map(e=>({...e}));V.i=0;mover()}
+ if(r.volver){log('Vuelve al origen del tramo y sale al día siguiente.');V.km=0;V.manejo=0;const t=V.T[V.ti];t.ev=t.ev.filter((e,j)=>j>=V.i);V.i=0;mover()}
  setTimeout(()=>{if(!V.fin)play()},700)}
 
-function costos(){const p=V.p,f=num('flete'),kmT=p.r.km+V.kmExtra,base=p.r.km*p.v.op,horas=V.t,retraso=Math.max(0,horas-p.prom),pen=V.cancel?0:retraso*50000;
- return{f,base,extra:V.extra,pen,retraso,horas,total:base+V.extra+pen,util:f-(base+V.extra+pen),kmT}}
-function kpis(){if(!V.p){$('#kpis').innerHTML='';return}const c=costos(),k=(n,l,cls)=>`<div class="kpi"><div class="n" ${cls?`style="color:var(--${cls})"`:''}>${n}</div><div class="l">${l}</div></div>`;
- $('#kpis').innerHTML=k(fmt(V.km)+' / '+fmt(V.p.r.km),'km recorridos')+k(hhmm(V.t),'Reloj del viaje')+k(dur(V.t),'Tiempo total')+k(c.retraso>0?'+'+dur(c.retraso):'A tiempo','Contra la promesa ('+V.p.prom+' h)',c.retraso>0?'bad':'ok')+k(cop(V.extra),'Sobrecostos',V.extra>0?'warn':'')+k(cop(c.util),'Utilidad estimada',c.util<0?'bad':'ok')}
+function cuentas(){const v=V.v,rows=V.T.map((t,i)=>{const R=V.R[i]||{extra:0,kmExtra:0,cancel:false,retraso:0,horas:0};const ing=R.cancel?0:(t.flete||0),op=(t.r.km)*v.op*(t.vacio?.85:1),pen=(R.retraso||0)*50000;
+  return{i,t,R,ing,op,pen,ut:ing-op-R.extra-pen}});
+ const s=k=>rows.reduce((a,x)=>a+(typeof k==='function'?k(x):x[k]),0),km=s(x=>x.t.r.km+(x.R.kmExtra||0)),kmV=s(x=>x.t.vacio||x.R.cancel?x.t.r.km:0);
+ return{rows,ing:s('ing'),op:s('op'),extra:s(x=>x.R.extra),pen:s('pen'),ut:s('ut'),km,kmV,ret:s(x=>x.R.retraso||0)}}
+function kpis(){if(!V.T){$('#kpis').innerHTML='';return}const c=cuentas(),t=V.T[V.ti],k=(n,l,cls)=>`<div class="kpi"><div class="n" ${cls?`style="color:var(--${cls})"`:''}>${n}</div><div class="l">${l}</div></div>`;
+ $('#kpis').innerHTML=k(`${V.ti+1} de ${V.T.length}`,`Tramo: ${esc(t.r.n)}${t.vacio?' (vacío)':''}`)+k(fmt(V.km)+' / '+fmt(t.r.km),'km del tramo')+k(hhmm(V.t),'Reloj del viaje')+k(cop(c.extra),'Sobrecostos',c.extra>0?'warn':'')+k(fmt(c.kmV)+' km','En vacío (planeado)',c.kmV>0?'warn':'ok')+k(cop(c.ut),'Utilidad estimada',c.ut<0?'bad':'ok')}
 
-function terminar(){pausa();V.fin=true;const c=costos(),p=V.p;
- log(V.cancel?'Despacho cancelado.':`Llega a ${p.r.pts[p.r.pts.length-1][2]}. Viaje terminado.`);
- S.ult={ruta:p.r.n,veh:p.v.n,seed:V.seed,intento:S.intento,horas:c.horas,prom:p.prom,retraso:c.retraso,f:c.f,base:c.base,extra:c.extra,pen:c.pen,util:c.util,cancel:V.cancel,kmT:c.kmT,dec:V.dec,chk:CHECK.filter(x=>V.ck[x.k]).map(x=>x.t),nochk:CHECK.filter(x=>!V.ck[x.k]).map(x=>x.t),practica:!!S.practica};save();
+function terminar(){pausa();V.fin=true;const c=cuentas();
+ log('Regresa a la base en Riohacha. Itinerario terminado.');
+ S.ult={v:2,veh:V.v.n,seed:V.seed,intento:S.intento,horas:V.t,ing:c.ing,op:c.op,extra:c.extra,pen:c.pen,ut:c.ut,km:c.km,kmV:c.kmV,ret:c.ret,
+  tramos:c.rows.map(x=>({n:x.t.r.n,carga:x.t.carga,kg:x.t.kg,vacio:x.t.vacio,km:x.t.r.km,horas:x.R.horas||0,prom:x.t.prom,ret:x.R.retraso||0,ing:x.ing,op:x.op,extra:x.R.extra,pen:x.pen,ut:x.ut,cancel:x.R.cancel})),
+  dec:V.dec,chk:CHECK.filter(x=>V.ck[x.k]).map(x=>x.t),nochk:CHECK.filter(x=>!V.ck[x.k]).map(x=>x.t),practica:!!S.practica};save();
  informe();setTimeout(()=>ir('t4'),900)}
-function informe(){const u=S.ult;if(!u){return}
- $('#informe').innerHTML=`<div class="box ${u.cancel?'bad':u.retraso>0?'warn':'ok'}">${u.cancel?'El despacho se canceló.':u.retraso>0?`La carga llegó con <b>${dur(u.retraso)}</b> de retraso.`:'¡La carga llegó a tiempo!'} Tiempo total: <b>${dur(u.horas)}</b> (promesa: ${u.prom} h).</div>
- <div class="scroll"><table>
-  <tr><th>Concepto</th><th class="n">Valor</th></tr>
-  <tr><td>Flete del SICETAC${u.practica?' (valor de práctica)':''}</td><td class="n">${cop(u.f)}</td></tr>
-  <tr><td>Costo de operación base (${fmt(RUTAS[S.ruta]?.km||0)} km)</td><td class="n">− ${cop(u.base)}</td></tr>
-  <tr><td>Sobrecostos por imprevistos</td><td class="n">− ${cop(u.extra)}</td></tr>
-  <tr><td>Penalidad por retraso</td><td class="n">− ${cop(u.pen)}</td></tr>
-  <tr><td><b>Utilidad del viaje</b></td><td class="n"><b style="color:var(--${u.util<0?'bad':'ok'})">${cop(u.util)}</b></td></tr></table></div>
- <h3>Tus decisiones</h3><div class="scroll"><table><tr><th>Km</th><th>Evento</th><th>Decisión</th><th class="n">Tiempo</th><th class="n">Costo</th></tr>
- ${u.dec.map(d=>`<tr><td>${d.km}</td><td>${esc(d.ev)}</td><td>${esc(d.op)}<div class="small mut">${esc(d.txt)}</div></td><td class="n">${dur(d.h)}</td><td class="n">${cop(d.cop)}</td></tr>`).join('')}</table></div>
+function informe(){const u=S.ult;if(!u)return;if(!u.tramos){informeV1(u);return}
+ $('#informe').innerHTML=`<div class="box ${u.ut<0?'bad':u.ret>0?'warn':'ok'}">Itinerario de <b>${u.tramos.length} tramos</b> en <b>${dur(u.horas)}</b>, ${fmt(u.km)} km (${fmt(u.kmV)} km en vacío, <b>${u.km?fmt(u.kmV/u.km*100,1):0} %</b>). Retraso acumulado: <b>${dur(u.ret)}</b>. Utilidad: <b style="color:var(--${u.ut<0?'bad':'ok'})">${cop(u.ut)}</b>.</div>
+ <div class="scroll"><table><tr><th>Tramo</th><th>Carga</th><th class="n">Km</th><th class="n">Horas</th><th class="n">Retraso</th><th class="n">Flete</th><th class="n">Operación</th><th class="n">Sobrecostos</th><th class="n">Penalidad</th><th class="n">Utilidad</th></tr>
+ ${u.tramos.map((t,i)=>`<tr><td>${i+1}. ${esc(t.n)}</td><td>${t.vacio?'<i>vacío</i>':esc(t.carga)+(t.cancel?' <b>(devuelta)</b>':'')}</td><td class="n">${fmt(t.km)}</td><td class="n">${fmt(t.horas,1)}</td><td class="n">${t.vacio?'—':fmt(t.ret,1)}</td><td class="n">${cop(t.ing)}</td><td class="n">− ${cop(t.op)}</td><td class="n">− ${cop(t.extra)}</td><td class="n">− ${cop(t.pen)}</td><td class="n"><b>${cop(t.ut)}</b></td></tr>`).join('')}
+ <tr><td colspan="5"><b>Total${u.practica?' (fletes de práctica)':''}</b></td><td class="n"><b>${cop(u.ing)}</b></td><td class="n">− ${cop(u.op)}</td><td class="n">− ${cop(u.extra)}</td><td class="n">− ${cop(u.pen)}</td><td class="n"><b style="color:var(--${u.ut<0?'bad':'ok'})">${cop(u.ut)}</b></td></tr></table></div>
+ <h3>Tus decisiones</h3><div class="scroll"><table><tr><th>Tramo</th><th>Evento</th><th>Decisión</th><th class="n">Tiempo</th><th class="n">Costo</th></tr>
+ ${u.dec.map(d=>`<tr><td>${d.tramo} · km ${d.km}</td><td>${esc(d.ev)}</td><td>${esc(d.op)}<div class="small mut">${esc(d.txt)}</div></td><td class="n">${dur(d.h)}</td><td class="n">${cop(d.cop)}</td></tr>`).join('')}</table></div>
  ${u.nochk.length?`<div class="box warn small">No alistaste: ${u.nochk.map(esc).join('; ')}.</div>`:''}
  <p class="small mut">Código del viaje: ${u.seed}-${u.intento} (con este código el instructor puede revisar tu viaje).</p>`}
+function informeV1(u){$('#informe').innerHTML=`<div class="box info">Este es tu viaje anterior de un solo tramo (${esc(u.ruta)}): ${dur(u.horas)}, utilidad ${cop(u.util)}. Código ${u.seed}-${u.intento}. <b>Ahora debes hacer el itinerario de mínimo 3 tramos</b>: vuelve al paso 1.</div>`}
 
 /* ---------- navegación y entrega ---------- */
 function ir(id){document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));if(id==='t4')entrega()}
-$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t==='t3'&&!V.p){$('#salirMsg').innerHTML='<div class="box warn">Primero sal a la carretera desde el paso 2.</div>';ir('t2');return}ir(b.dataset.t)};
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t==='t3'&&!V.T){$('#salirMsg').innerHTML='<div class="box warn">Primero sal a la carretera desde el paso 2.</div>';ir('t2');return}ir(b.dataset.t)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b)ir(b.dataset.ir)});
-$('#salir').onclick=()=>{const f=[];if(!S.doc)f.push('documento');if((S.nombre||'').trim().length<3)f.push('nombre');if(!num('flete'))f.push('flete del SICETAC');if(!num('horaEsp'))f.push('valor hora de espera');if(!num('pesoCarga'))f.push('peso de la carga');
+$('#salir').onclick=()=>{const f=validar();if(!S.doc)f.unshift('documento');if((S.nombre||'').trim().length<3)f.unshift('nombre');
  if(f.length){$('#salirMsg').innerHTML=`<div class="box warn">Completa en el paso 1: ${f.join(', ')}.</div>`;return}
  $('#salirMsg').innerHTML='';nuevoViaje();ir('t3');play()};
-$('#otra').onclick=()=>{if(!confirm('¿Hacer otro viaje? El informe actual se reemplaza cuando termines el nuevo.'))return;V={run:false};$('#evento').innerHTML='';ir('t1')};
-function texto(){const u=S.ult;return `GEMELO DIGITAL DE RUTA · LogiLab SENA
+$('#otra').onclick=()=>{if(!confirm('¿Hacer otro itinerario? El informe actual se reemplaza cuando termines el nuevo.'))return;pausa();V={run:false};$('#evento').innerHTML='';dibRutas();ir('t1')};
+function texto(){const u=S.ult;let s=`GEMELO DIGITAL DE RUTA · LogiLab SENA
 Aprendiz: ${S.nombre||''} · Documento: ${S.doc||''} · Ficha: ${S.ficha||''}
-`+(u?`Ruta: ${u.ruta} · Vehículo: ${u.veh} · Carga: ${S.mercancia||''} (${S.pesoCarga||'?'} kg)
-Código del viaje: ${u.seed}-${u.intento}
-Flete SICETAC${u.practica?' (VALOR DE PRÁCTICA)':''}: ${cop(u.f)} · Hora de espera: ${cop(num('horaEsp'))}
-Tiempo total: ${dur(u.horas)} · Promesa: ${u.prom} h · Retraso: ${dur(u.retraso)}${u.cancel?' · DESPACHO CANCELADO':''}
-Operación base: ${cop(u.base)} · Sobrecostos: ${cop(u.extra)} · Penalidad: ${cop(u.pen)} · UTILIDAD: ${cop(u.util)}
+`;
+ if(u&&u.tramos)s+=`Vehículo: ${u.veh} · Código del viaje: ${u.seed}-${u.intento}${u.practica?' · FLETES DE PRÁCTICA (no SICETAC)':''}
+Hora de espera SICETAC: ${cop(num('horaEsp'))}
+Itinerario: ${u.tramos.length} tramos · ${fmt(u.km)} km · ${fmt(u.kmV)} km en vacío (${u.km?fmt(u.kmV/u.km*100,1):0} %) · ${dur(u.horas)} · retraso ${dur(u.ret)}
+`+u.tramos.map((t,i)=>`  ${i+1}. ${t.n} · ${t.vacio?'VACÍO':t.carga+' ('+fmt(t.kg)+' kg)'}${t.cancel?' DEVUELTA':''} · ${fmt(t.km)} km · ${fmt(t.horas,1)} h · flete ${cop(t.ing)} · operación ${cop(t.op)} · sobrecostos ${cop(t.extra)} · penalidad ${cop(t.pen)} · utilidad ${cop(t.ut)}`).join('\n')+`
+TOTAL: ingresos ${cop(u.ing)} · operación ${cop(u.op)} · sobrecostos ${cop(u.extra)} · penalidades ${cop(u.pen)} · UTILIDAD ${cop(u.ut)}
 Alistamiento hecho: ${u.chk.join('; ')||'ninguno'}
 No alistó: ${u.nochk.join('; ')||'nada'}
 
 DECISIONES:
-`+u.dec.map(d=>`- km ${d.km} · ${d.ev}: ${d.op} → ${d.txt} (+${dur(d.h)}, ${cop(d.cop)})\n  Por qué: ${d.pq}`).join('\n'):'(sin viaje terminado)')+`
+`+u.dec.map(d=>`- Tramo ${d.tramo}, km ${d.km} · ${d.ev}: ${d.op} → ${d.txt} (+${dur(d.h)}, ${cop(d.cop)})\n  Por qué: ${d.pq}`).join('\n');
+ else s+='(sin itinerario de 3 tramos terminado)';
+ return s+`
 
 CONCLUSIÓN: ${S.concl||''}`}
-function puntaje(){const u=S.ult;if(!u)return 0;let p=40;if(u.dec.every(d=>(d.pq||'').length>=15))p+=20;if((S.concl||'').length>=80)p+=20;if(!u.practica)p+=20;return p}
-function entrega(){$('#txt').value=texto();informe();const f=[];if(!S.ult)f.push('terminar el viaje');if((S.concl||'').length<80)f.push('conclusión (mínimo 3 líneas)');if(S.ult&&S.ult.practica)f.push('ojo: usaste valores de práctica, no del SICETAC');
+function puntaje(){const u=S.ult;if(!u||!u.tramos)return 0;let p=30;if(u.tramos.length>=3)p+=10;if(u.dec.every(d=>(d.pq||'').length>=15))p+=20;if((S.concl||'').length>=80)p+=20;if(!u.practica)p+=20;return p}
+function entrega(){$('#txt').value=texto();informe();const f=[];if(!S.ult||!S.ult.tramos)f.push('terminar el itinerario de mínimo 3 tramos');if((S.concl||'').length<80)f.push('conclusión (mínimo 3 líneas)');if(S.ult&&S.ult.practica)f.push('ojo: usaste fletes de práctica, no del SICETAC');
  $('#faltan').innerHTML=f.length?`<div class="box warn">Te falta: ${f.join(', ')}.</div>`:'<div class="box ok">Todo listo para enviar.</div>'}
 $('#llBtn').onclick=async()=>{const b=$('#llBtn'),out=$('#llRes'),doc=String(S.doc||'').replace(/\D/g,''),fic=String(S.ficha||'').replace(/\D/g,'');
  if(!doc||!fic||(S.nombre||'').trim().length<3){out.innerHTML='<div class="box warn">Escribe documento, nombre y ficha en el paso 1.</div>';return}
- if(!S.ult){out.innerHTML='<div class="box warn">Primero termina el viaje.</div>';return}
+ if(!S.ult||!S.ult.tramos){out.innerHTML='<div class="box warn">Primero termina el itinerario de mínimo 3 tramos.</div>';return}
  b.disabled=true;b.textContent='Enviando…';const t=texto();
  try{const r=await fetch(LL_API+'/api/entregar',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({documento:doc,nombre:S.nombre,nombre_actividad:NOMBRE_ACT,actividad:'GL'+fic+'-'+ACT,contenido:{actividad:NOMBRE_ACT,reporte:t.split('\n')},puntaje:puntaje()})});
   const j=await r.json().catch(()=>({ok:false,error:'Sin respuesta del servidor'}));
@@ -382,8 +450,8 @@ $('#resp').onclick=async e=>{const b=e.target.closest('button');if(!b)return;con
  if(m==='file'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain;charset=utf-8'}));a.download='Ruta_'+(S.nombre||'aprendiz').replace(/\s+/g,'_')+'.txt';a.click();$('#m4').innerHTML='<div class="box ok">Archivo descargado.</div>'}};
 $('#tema').onclick=()=>{const r=document.documentElement,o=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=o?'light':'dark';try{localStorage.setItem('ll_tema',r.dataset.theme)}catch(x){}};
 try{const Rc=JSON.parse(localStorage.getItem('ll_recibos')||'{}'),d=Object.keys(Rc);if(!S.doc&&d.length===1){S.doc=d[0];$('#doc').value=d[0]}}catch(x){}
-save();planInfo();dibRuta();if(S.ult)informe();
-window.__g={get V(){return V},S,nuevoViaje,play};
+save();pintarTramos();planInfo();dibRutas();if(S.ult)informe();
+window.__g={get V(){return V},S,nuevoViaje,play,itinerario};
 }
 </script>
 </body>
