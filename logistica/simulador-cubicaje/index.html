@@ -103,6 +103,7 @@ a{color:var(--gd)}
     <label>Peso máx. de carga por estiba (kg)<input id="pMax" type="number" step="50" value="1000"></label>
    </div>
    <label class="chk"><input type="checkbox" id="palApil">Las estibas se pueden apilar (una encima de otra)</label>
+   <p class="small mut" style="margin:2px 0 0">Para apilar, <b>dos estibas cargadas deben caber en el alto del vehículo</b> (ej.: furgón de 2,50 m → máximo 1,25 m cada una). Si el peso por estiba llega al máximo, subir la altura no agrega capas.</p>
   </div>
   <label>Vehículo o contenedor<select id="veh"></select></label>
   <div id="vehInfo" class="small mut"></div>
@@ -259,9 +260,9 @@ function patron(PL,PW,l,a){let best=[];const t=c=>{if(c.length>best.length)best=
  return best}
 function paletizar(){const pal=PAL[S.pal||'IND'],hMax=(S.hMax||1.65)*100,pMax=S.pMax||1000,U=[],info=[];
  S.P.forEach((p,pi)=>{if(!p.pal)return;const pat=patron(pal.l,pal.a,p.l,p.a),porCapa=pat.length;
-  let capas=Math.floor((hMax-15)/p.h+1e-9);if(p.kg>0)capas=Math.min(capas,Math.floor(pMax/(porCapa*p.kg)+1e-9));
-  if(!p.apil)capas=Math.min(capas,1);
-  const full=porCapa*capas;info.push({pi,porCapa,capas,full,base:porCapa*p.l*p.a/(pal.l*pal.a)*100});
+  const cH=Math.floor((hMax-15)/p.h+1e-9),cW=p.kg>0?Math.floor(pMax/(porCapa*p.kg)+1e-9):cH;let capas=Math.min(cH,cW),lim=cW<cH?'peso':'altura';
+  if(!p.apil&&capas>1){capas=1;lim='no apilable'}
+  const full=porCapa*capas;info.push({pi,porCapa,capas,full,lim,cH,cW,base:porCapa*p.l*p.a/(pal.l*pal.a)*100});
   if(full<=0)return;let rest=p.cant;
   while(rest>0){const n=Math.min(full,rest),cap=Math.ceil(n/porCapa);
    U.push({pi,tipo:'pal',l:pal.l,a:pal.a,h:15+cap*p.h,kg:25+n*p.kg,n,cap,pat,ph:p.h,apil:!!S.palApil,arr:true,par:p.par});rest-=n}});
@@ -314,7 +315,12 @@ function mostrar(){
  if(!R){$('#res').innerHTML='<p class="mut">Presiona <b>Acomodar automático</b> en el paso 2.</p>';return}
  const tot=R.U.reduce((s,u)=>s+u.n,0),nPal=R.U.filter(u=>u.tipo==='pal').length,uni=nPal===R.U.length?'estibas':nPal?'unidades':'cajas',st=R.viajes.map(stats),v0=st[0]||{n:0,cajas:0,kg:0,pv:0,pp:0,piso:0};
  let h='';
- if(R.info)h+=`<h3>Paletizado</h3><div class="scroll"><table><tr><th>Producto</th><th class="n">Por capa</th><th class="n">Capas</th><th class="n">Por estiba</th><th class="n">Base</th></tr>${R.info.map(x=>`<tr><td>${esc(S.P[x.pi].nom)}</td><td class="n">${x.porCapa}</td><td class="n">${x.capas}</td><td class="n">${x.full}</td><td class="n">${fmt(x.base)} %</td></tr>`).join('')}</table></div>`+
+ if(R.info)h+=`<h3>Paletizado</h3><div class="scroll"><table><tr><th>Producto</th><th class="n">Por capa</th><th class="n">Capas</th><th class="n">Por estiba</th><th class="n">Base</th><th>Limita las capas</th></tr>${R.info.map(x=>`<tr><td>${esc(S.P[x.pi].nom)}</td><td class="n">${x.porCapa}</td><td class="n">${x.capas}</td><td class="n">${x.full}</td><td class="n">${fmt(x.base)} %</td><td>${x.lim==='peso'?`<b>el peso</b> (por altura cabrían ${x.cH})`:x.lim==='altura'?'<b>la altura</b>':'<b>no apilable</b> (paso 1)'}</td></tr>`).join('')}</table></div>`+
+  (R.info.some(x=>x.lim==='peso')?`<div class="box warn small">Subir la altura máxima no agrega capas cuando limita <b>el peso</b>: la estiba ya llega a ${fmt(S.pMax||1000,0)} kg de carga. Para más capas habría que subir el peso máximo por estiba (paso 2), si la estiba y la carga lo aguantan.</div>`:'')+(()=>{
+   const v0=R.viajes[0];if(!v0)return'';const pals=v0.P.filter(b=>b.u.tipo==='pal');if(!pals.length)return'';const niv=new Set(pals.map(b=>b.y)).size,hm=Math.min(...pals.map(b=>b.dy)),H=R.V.H;
+   if(!S.palApil)return `<div class="box info small">Las estibas van en <b>un solo nivel</b> porque en el paso 2 no están marcadas como apilables.${2*hm<=H?` Con esta altura sí cabrían 2 niveles (${fmt(2*hm/100,2)} m de ${fmt(H/100,2)} m): márcalo si la carga aguanta peso encima.`:''}</div>`;
+   if(niv<2)return `<div class="box warn small">Marcaste estibas apilables, pero <b>no cabe un segundo nivel</b>: dos estibas de ${fmt(hm/100,2)} m suman ${fmt(2*hm/100,2)} m y el vehículo tiene ${fmt(H/100,2)} m de alto. Para apilar, baja la altura máxima de la estiba cargada a <b>${fmt(Math.floor(H/2)/100,2)} m o menos</b> (paso 2).</div>`;
+   return `<div class="box ok small">Estibas apiladas en <b>${niv} niveles</b>.</div>`})()+
   (R.info.some(x=>x.full<=0)?'<div class="box bad">Algún producto no cabe en la estiba con esa altura o peso máximo.</div>':'');
  h+=`<h3>Cargue</h3>`;
  h+=R.viajes.length?`<div class="box ${R.viajes.length===1&&!R.sobra.length?'ok':'warn'}">${R.viajes.length===1&&!R.sobra.length?`Todo cabe en <b>un solo viaje</b>.`:`Se necesitan <b>${R.viajes.length} viajes</b> en ${esc(R.V.n)}.`} Total: ${fmt(tot,0)} cajas${nPal?` (${nPal} estibas${nPal<R.U.length?` + ${R.U.length-nPal} cajas sueltas`:''})`:''}.</div>`:'<div class="box bad">Ninguna unidad cabe en este vehículo. Revisa medidas o peso.</div>';
