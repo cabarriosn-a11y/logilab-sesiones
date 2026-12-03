@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de cubicaje 3D · LogiLab SENA</title>
+<style>
+:root{--g:#39A900;--gd:#2b7a00;--dk:#14261a;--bg:#f6f8f2;--card:#fff;--ln:#d5ddd0;--mut:#5b6757;--ok:#2b7a00;--okb:#e7f5dd;--bad:#c0392b;--badb:#fbe5e1;--warn:#a86b00;--warnb:#fdf1d6;--info:#1f5fd1;--infob:#e3ecfd}
+:root[data-theme="dark"]{--dk:#e6ede2;--bg:#11150f;--card:#1a2016;--ln:#2e3628;--mut:#9da897;--okb:#1e2d15;--badb:#3a1c17;--warnb:#352b10;--infob:#172440;--ok:#7fd34a;--gd:#7fd34a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--dk:#e6ede2;--bg:#11150f;--card:#1a2016;--ln:#2e3628;--mut:#9da897;--okb:#1e2d15;--badb:#3a1c17;--warnb:#352b10;--infob:#172440;--ok:#7fd34a;--gd:#7fd34a}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--dk);line-height:1.45}
+header{background:#14261a;color:#f6f8f2;padding:14px 16px;border-left:8px solid var(--g);display:flex;gap:12px;align-items:flex-start}
+header .t{flex:1}header small{color:#7fd34a;font-weight:700}
+header h1{margin:4px 0 2px;font-size:1.35rem}header p{margin:0;color:#c9d6c4;font-size:.92rem}
+header a,header button{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:15px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+@media(max-width:700px){header{flex-direction:column-reverse}}
+.wrap{display:grid;grid-template-columns:minmax(330px,430px) 1fr;gap:12px;padding:12px;max-width:1500px;margin:0 auto}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}.view{position:static}#v3d{height:52vh}}
+.panel{display:flex;flex-direction:column;gap:12px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:2px}
+nav button{flex:0 0 auto;border:1px solid var(--ln);background:var(--card);color:var(--dk);padding:8px 12px;border-radius:999px;font-weight:600;cursor:pointer;font-size:.9rem}
+nav button.on{background:var(--g);border-color:var(--g);color:#0f1d12}
+section.tab{display:none}section.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px}
+h2{font-size:1.15rem;margin:2px 0 8px}h3{font-size:1rem;margin:12px 0 6px}
+label{display:block;font-weight:600;margin:8px 0 3px;font-size:.9rem}
+input,select,textarea{width:100%;padding:8px;border:1px solid var(--ln);border-radius:8px;font:inherit;font-size:16px;background:var(--card);color:var(--dk)}
+input[type=checkbox]{width:auto;margin-right:6px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--g);border-color:transparent}
+textarea{min-height:90px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.btn{background:var(--g);color:#0f1d12;border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:.93rem;min-height:42px;display:inline-flex;align-items:center;gap:4px;text-decoration:none}
+.btn.sec{background:transparent;color:var(--dk);border:1px solid var(--ln)}
+.btn.sm{min-height:34px;padding:5px 10px;font-size:.85rem}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.mut{color:var(--mut)}.small{font-size:.85rem}
+.box{border-radius:10px;padding:9px 12px;margin:8px 0;font-weight:500;font-size:.93rem}
+.ok{background:var(--okb);color:var(--ok)}.bad{background:var(--badb);color:var(--bad)}.warn{background:var(--warnb);color:var(--warn)}.info{background:var(--infob);color:var(--info)}
+.prod{border:1px solid var(--ln);border-left:8px solid var(--c,#999);border-radius:10px;padding:8px 10px;margin:8px 0}
+.prod .hd{display:flex;gap:8px;align-items:center}
+.prod .hd input{font-weight:700}
+.chk{display:flex;align-items:center;font-weight:500;margin:6px 0;font-size:.9rem}
+.view{position:sticky;top:8px;align-self:start;display:flex;flex-direction:column;gap:10px}
+#v3d{position:relative;width:100%;height:min(62vh,620px);min-height:340px;background:#0f1a12;border-radius:12px;overflow:hidden;border:1px solid var(--ln)}
+#v3d canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;left:10px;top:10px;background:rgba(15,26,18,.82);color:#e6ede2;border-radius:10px;padding:8px 10px;font-size:.82rem;max-width:70%}
+.hud b{color:#7fd34a}
+.vbar{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.vbar button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:.82rem}
+.vbar button.on{background:var(--g);color:#0f1d12;font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.kpi{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:8px 10px}
+.kpi .n{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:.78rem;color:var(--mut)}
+.bar{height:8px;background:var(--ln);border-radius:9px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--g)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{padding:6px 7px;border-bottom:1px solid var(--ln);text-align:left}
+th{background:#14261a;color:#f6f8f2}td.n,th.n{text-align:right;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.82rem}
+.legend span i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+input[type=range]{padding:0}
+footer{text-align:center;color:var(--mut);font-size:.85rem;padding:18px}
+a{color:var(--gd)}
+</style>
+<script>try{const t=localStorage.getItem('ll_tema');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+ <div class="t"><small>LOGILAB SENA · GESTIÓN LOGÍSTICA · SIMULADOR</small>
+ <h1>Simulador de cubicaje 3D</h1>
+ <p>Paletiza tu carga, súbela a un camión o contenedor y mira en 3D cuánto ocupa. Arma tu propio plan y compáralo con el acomodo automático.</p></div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><a href="../../">Portal</a><a href="../mis-notas/">Mis notas</a><button type="button" id="tema">Tema</button></div>
+</header>
+
+<div class="wrap">
+<div class="panel">
+ <nav id="nav">
+  <button data-t="t1" class="on">1 · Carga</button>
+  <button data-t="t2">2 · Vehículo</button>
+  <button data-t="t3">3 · Resultado</button>
+  <button data-t="t4">4 · Mi plan</button>
+  <button data-t="t5">5 · Entregar</button>
+ </nav>
+
+ <section class="tab on" id="t1"><div class="card">
+  <h2>1 · ¿Qué vas a cargar?</h2>
+  <label>Cargar un ejemplo<select id="ejemplo"><option value="">Escoge un caso (opcional)…</option></select></label>
+  <p class="small mut">Medidas de la caja en centímetros y peso en kg. <b>Parada</b>: 1 es el primer cliente en recibir; lo que se entrega de último se carga primero (al fondo, junto a la cabina).</p>
+  <div id="prods"></div>
+  <div class="btns"><button class="btn sec sm" id="addP">＋ Agregar producto</button><button class="btn sm" data-ir="t2">Siguiente →</button></div>
+ </div></section>
+
+ <section class="tab" id="t2"><div class="card">
+  <h2>2 · Unidad de carga y vehículo</h2>
+  <label>¿Cómo va la carga?<select id="modo"><option value="pallet">En estibas (paletizada)</option><option value="suelto">Cajas sueltas</option></select></label>
+  <div id="palCfg">
+   <div class="row">
+    <label>Estiba<select id="pal"><option value="IND">Industrial 120 × 100</option><option value="EUR">EUR 120 × 80</option></select></label>
+    <label>Altura máx. estiba cargada (m)<input id="hMax" type="number" step="0.05" value="1.65"></label>
+    <label>Peso máx. de carga por estiba (kg)<input id="pMax" type="number" step="50" value="1000"></label>
+   </div>
+   <label class="chk"><input type="checkbox" id="palApil">Las estibas se pueden apilar (una encima de otra)</label>
+  </div>
+  <label>Vehículo o contenedor<select id="veh"></select></label>
+  <div id="vehInfo" class="small mut"></div>
+  <div class="btns"><button class="btn" id="calc">▶ Acomodar automático</button></div>
+ </div></section>
+
+ <section class="tab" id="t3"><div class="card">
+  <h2>3 · Resultado del acomodo automático</h2>
+  <div id="res"><p class="mut">Presiona <b>Acomodar automático</b> en el paso 2.</p></div>
+  <div id="trips"></div>
+  <label>Ver el cargue paso a paso<input type="range" id="paso" min="0" max="0" value="0"></label>
+  <div class="small mut" id="pasoTxt"></div>
+  <div id="pales"></div>
+ </div></section>
+
+ <section class="tab" id="t4"><div class="card">
+  <h2>4 · Mi plan (acomodo a mano)</h2>
+  <p class="small">Arma tu plan con la <b>unidad del producto 1</b> (<span id="uTxt">—</span>). Puedes usar dos bloques en sentidos distintos, como hiciste en el contenedor de 20'.</p>
+  <h3>Bloque A <span class="small mut">(empieza junto a la cabina)</span></h3>
+  <div class="row">
+   <label>Sentido<select id="mA_o"><option value="0">Largo ↔ a lo largo</option><option value="1">Largo ↔ a lo ancho</option></select></label>
+   <label>A lo largo<input id="mA_x" type="number" min="0" value="0"></label>
+   <label>A lo ancho<input id="mA_z" type="number" min="0" value="0"></label>
+   <label>Niveles<input id="mA_y" type="number" min="0" value="1"></label>
+  </div>
+  <h3>Bloque B <span class="small mut">(opcional)</span></h3>
+  <div class="row">
+   <label>Ubicación<select id="mB_p"><option value="x">Detrás de A</option><option value="z">Al lado de A</option></select></label>
+   <label>Sentido<select id="mB_o"><option value="1">Largo ↔ a lo ancho</option><option value="0">Largo ↔ a lo largo</option></select></label>
+   <label>A lo largo<input id="mB_x" type="number" min="0" value="0"></label>
+   <label>A lo ancho<input id="mB_z" type="number" min="0" value="0"></label>
+   <label>Niveles<input id="mB_y" type="number" min="0" value="1"></label>
+  </div>
+  <div class="btns"><button class="btn" id="mCalc">✔ Revisar mi plan</button></div>
+  <div id="mRes"></div>
+ </div></section>
+
+ <section class="tab" id="t5"><div class="card">
+  <h2>5 · Conclusión y entrega</h2>
+  <div class="row">
+   <label>Documento<input id="doc" data-k="doc" inputmode="numeric" autocomplete="off"></label>
+   <label>Nombre completo<input data-k="nombre" autocomplete="name"></label>
+   <label>Ficha<input data-k="ficha" inputmode="numeric"></label>
+  </div>
+  <label>¿Qué limitó tu carga (peso o espacio) y qué cambiarías para cargar más o hacer menos viajes? (mínimo 3 líneas)</label>
+  <textarea data-k="concl"></textarea>
+  <div id="faltan"></div>
+  <div class="btns"><button class="btn" id="llBtn">📤 Enviar a LogiLab</button><button class="btn sec" id="png">🖼 Descargar imagen 3D</button></div>
+  <div id="llRes"></div>
+  <h3>Respaldo</h3>
+  <p class="small mut">Si LogiLab no responde, envía por aquí y adjunta la imagen 3D.</p>
+  <textarea id="txt" readonly style="min-height:160px;font-family:ui-monospace,monospace;font-size:.8rem"></textarea>
+  <div class="btns" id="resp"><button class="btn sm" data-m="wa">WhatsApp</button><button class="btn sec sm" data-m="mail">Correo</button><button class="btn sec sm" data-m="copy">Copiar</button><button class="btn sec sm" data-m="file">Descargar .txt</button></div>
+  <div id="m5"></div>
+ </div></section>
+</div>
+
+<div class="view">
+ <div id="v3d"><div class="hud" id="hud">Arma tu carga y presiona <b>Acomodar automático</b>.</div>
+  <div class="vbar"><button id="vAuto" class="on">Automático</button><button id="vMan">Mi plan</button><button id="vCam">↺ Vista</button><button id="vTop">⬒ Planta</button></div></div>
+ <div class="kpis" id="kpis"></div>
+ <div class="legend" id="legend"></div>
+ <p class="small mut" style="margin:0">Arrastra para girar, rueda o pellizco para acercar. Medidas internas típicas; cambian según fabricante y carrocería. El acomodo automático es heurístico: acomoda bien, pero no siempre encuentra el máximo posible. ¡Intenta ganarle con tu plan!</p>
+</div>
+</div>
+<footer>LogiLab SENA · Gestión Logística · <b>By Carlos Barrios · Instructor</b> · <a href="../../">Portal</a></footer>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const WHATSAPP='',CORREO='';
+const LL_API='https://logilab-notas.cabarriosn.workers.dev';
+const ACT=(new URLSearchParams(location.search).get('act')||'SIMCUBICAJE').toUpperCase().replace(/[^A-Z0-9-]/g,'');
+const NOMBRE_ACT='Simulador de cubicaje 3D · plan de cargue';
+const LSK='ll_simcubicaje_v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=1)=>Number(n).toLocaleString('es-CO',{maximumFractionDigits:d});
+const COL=['#39A900','#f59e0b','#3b82f6','#ef4444','#a855f7','#14b8a6','#ec4899','#84cc16'];
+
+/* vehículos: medidas internas en cm, carga útil kg */
+const VEH={
+ C2:{n:'Camión sencillo C2 (furgón)',L:600,W:240,H:240,kg:8000},
+ C3:{n:'Doble troque C3 (furgón)',L:800,W:245,H:250,kg:17000},
+ S33:{n:'Tractomula 3S3 (furgón)',L:1220,W:245,H:260,kg:34000},
+ C20:{n:"Contenedor 20' DRY",L:590,W:235,H:239,kg:28000},
+ C40:{n:"Contenedor 40' DRY",L:1203,W:235,H:239,kg:26500},
+ C40H:{n:"Contenedor 40' High Cube",L:1203,W:235,H:269,kg:26500},
+ R40:{n:"Contenedor 40' Reefer HC",L:1158,W:229,H:250,kg:29000}};
+const PAL={IND:{n:'Industrial 120 × 100',l:120,a:100},EUR:{n:'EUR 120 × 80',l:120,a:80}};
+
+const EJ={
+ sal:{t:"Sal de Manaure en contenedor de 20'",modo:'pallet',pal:'IND',hMax:1.65,pMax:1000,palApil:false,veh:'C20',P:[{nom:'Sal refinada',l:40,a:30,h:25,kg:15,cant:600,par:1,apil:true,arr:true}]},
+ moch:{t:'Mochilas wayuu sueltas en doble troque',modo:'suelto',veh:'C3',P:[{nom:'Caja de mochilas',l:60,a:40,h:40,kg:9,cant:700,par:1,apil:true,arr:false}]},
+ agua:{t:'Agua en paca en camión sencillo',modo:'pallet',pal:'IND',hMax:1.35,pMax:1000,palApil:false,veh:'C2',P:[{nom:'Paca de agua',l:32,a:22,h:30,kg:9,cant:900,par:1,apil:true,arr:true}]},
+ ruta:{t:'Ruta Riohacha → Maicao → Uribia (3 clientes)',modo:'suelto',veh:'C3',P:[
+  {nom:'Arroz (Maicao)',l:50,a:35,h:20,kg:25,cant:160,par:1,apil:true,arr:true},
+  {nom:'Aceite (Maicao)',l:40,a:30,h:30,kg:18,cant:120,par:1,apil:true,arr:true},
+  {nom:'Electrodomésticos (Uribia)',l:70,a:60,h:90,kg:35,cant:16,par:2,apil:false,arr:true},
+  {nom:'Huevos (Uribia, frágil)',l:60,a:30,h:30,kg:12,cant:30,par:2,apil:false,arr:true}]},
+ expo:{t:"Exportación de café en 40' DRY",modo:'pallet',pal:'EUR',hMax:1.80,pMax:1000,palApil:false,veh:'C40',P:[{nom:'Café en caja',l:40,a:30,h:30,kg:12,cant:1500,par:1,apil:true,arr:true}]}};
+
+/* ---------------- estado ---------------- */
+let S={};try{S=JSON.parse(localStorage.getItem(LSK))||{}}catch(e){}
+if(!S.P){S={...S,...JSON.parse(JSON.stringify(EJ.sal))};S.P.forEach((p,i)=>p.c=COL[i])}
+const save=()=>{try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}};
+let R=null,M=null,trip=0;
+
+/* ---------------- formulario de productos ---------------- */
+$('#ejemplo').innerHTML+=Object.entries(EJ).map(([k,v])=>`<option value="${k}">${v.t}</option>`).join('');
+$('#ejemplo').onchange=e=>{const v=EJ[e.target.value];if(!v)return;Object.assign(S,JSON.parse(JSON.stringify(v)));S.P.forEach((p,i)=>p.c=COL[i]);save();pintarProds();cargarCfg();R=null;M=null;dibujar();e.target.value=''};
+function pintarProds(){
+ $('#prods').innerHTML=S.P.map((p,i)=>`<div class="prod" style="--c:${p.c}" data-i="${i}">
+  <div class="hd"><b>${i+1}</b><input data-f="nom" value="${esc(p.nom)}" aria-label="Nombre">${S.P.length>1?`<button class="btn sec sm" data-del="${i}" aria-label="Quitar">✕</button>`:''}</div>
+  <div class="row">
+   <label>Largo cm<input data-f="l" type="number" min="1" value="${p.l}"></label>
+   <label>Ancho cm<input data-f="a" type="number" min="1" value="${p.a}"></label>
+   <label>Alto cm<input data-f="h" type="number" min="1" value="${p.h}"></label>
+   <label>Peso kg<input data-f="kg" type="number" min="0" step="0.1" value="${p.kg}"></label>
+   <label>Cantidad<input data-f="cant" type="number" min="1" value="${p.cant}"></label>
+   <label>Parada<select data-f="par">${[1,2,3].map(n=>`<option ${p.par==n?'selected':''}>${n}</option>`).join('')}</select></label>
+  </div>
+  <label class="chk"><input type="checkbox" data-f="apil" ${p.apil?'checked':''}>Se le puede poner carga encima</label>
+  <label class="chk"><input type="checkbox" data-f="arr" ${p.arr?'checked':''}>Este lado arriba (no se acuesta)</label>
+ </div>`).join('');
+}
+$('#prods').addEventListener('input',e=>{const el=e.target,d=el.closest('.prod');if(!d||!el.dataset.f)return;const p=S.P[d.dataset.i],f=el.dataset.f;
+ p[f]=el.type==='checkbox'?el.checked:['nom'].includes(f)?el.value:Math.max(0,parseFloat(String(el.value).replace(',','.'))||0);save()});
+$('#prods').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;S.P.splice(+b.dataset.del,1);S.P.forEach((p,i)=>p.c=COL[i]);save();pintarProds()});
+$('#addP').onclick=()=>{if(S.P.length>=8)return;S.P.push({nom:'Producto '+(S.P.length+1),l:40,a:30,h:30,kg:10,cant:50,par:1,apil:true,arr:true,c:COL[S.P.length]});save();pintarProds()};
+
+/* configuración */
+$('#veh').innerHTML=Object.entries(VEH).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
+function cargarCfg(){$('#modo').value=S.modo||'pallet';$('#pal').value=S.pal||'IND';$('#hMax').value=S.hMax??1.65;$('#pMax').value=S.pMax??1000;$('#palApil').checked=!!S.palApil;$('#veh').value=S.veh||'C20';cfgUI()}
+function cfgUI(){$('#palCfg').style.display=$('#modo').value==='pallet'?'':'none';const v=VEH[$('#veh').value];
+ $('#vehInfo').innerHTML=`Medidas internas: <b>${fmt(v.L/100,2)} × ${fmt(v.W/100,2)} × ${fmt(v.H/100,2)} m</b> · volumen ${fmt(v.L*v.W*v.H/1e6,1)} m³ · carga útil ${fmt(v.kg/1000,1)} t.`}
+['modo','pal','hMax','pMax','palApil','veh'].forEach(id=>$('#'+id).addEventListener('change',()=>{const el=$('#'+id);S[id]=el.type==='checkbox'?el.checked:el.type==='number'?parseFloat(el.value)||0:el.value;save();cfgUI()}));
+
+/* ---------------- paletizado ---------------- */
+function grid(x0,y0,W,D,a,b){const nx=Math.floor(W/a+1e-9),ny=Math.floor(D/b+1e-9),r=[];for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)r.push({x:x0+i*a,y:y0+j*b,w:a,d:b});return r}
+function patron(PL,PW,l,a){let best=[];const t=c=>{if(c.length>best.length)best=c};
+ for(const[p,q]of[[l,a],[a,l]]){t(grid(0,0,PL,PW,p,q));
+  for(let k=1;k*p<PL;k++)t([...grid(0,0,k*p,PW,p,q),...grid(k*p,0,PL-k*p,PW,q,p)]);
+  for(let k=1;k*q<PW;k++)t([...grid(0,0,PL,k*q,p,q),...grid(0,k*q,PL,PW-k*q,q,p)]);}
+ return best}
+function paletizar(){const pal=PAL[S.pal||'IND'],hMax=(S.hMax||1.65)*100,pMax=S.pMax||1000,U=[],info=[];
+ S.P.forEach((p,pi)=>{const pat=patron(pal.l,pal.a,p.l,p.a),porCapa=pat.length;
+  let capas=Math.floor((hMax-15)/p.h+1e-9);if(p.kg>0)capas=Math.min(capas,Math.floor(pMax/(porCapa*p.kg)+1e-9));
+  if(!p.apil)capas=Math.min(capas,1);
+  const full=porCapa*capas;info.push({pi,porCapa,capas,full,base:porCapa*p.l*p.a/(pal.l*pal.a)*100});
+  if(full<=0)return;let rest=p.cant;
+  while(rest>0){const n=Math.min(full,rest),cap=Math.ceil(n/porCapa);
+   U.push({pi,tipo:'pal',l:pal.l,a:pal.a,h:15+cap*p.h,kg:25+n*p.kg,n,cap,pat,ph:p.h,apil:!!S.palApil,arr:true,par:p.par});rest-=n}});
+ return{U,info}}
+function sueltas(){const U=[];S.P.forEach((p,pi)=>{for(let i=0;i<p.cant;i++)U.push({pi,tipo:'caja',l:p.l,a:p.a,h:p.h,kg:p.kg,n:1,apil:p.apil,arr:p.arr,par:p.par})});return U}
+
+/* ---------------- acomodo automático (puntos extremos) ---------------- */
+function orients(u){const o=[[u.l,u.a,u.h],[u.a,u.l,u.h]];if(!u.arr)o.push([u.l,u.h,u.a],[u.h,u.l,u.a],[u.a,u.h,u.l],[u.h,u.a,u.l]);
+ const s=new Set();return o.filter(x=>{const k=x.join();if(s.has(k))return false;s.add(k);return true})} // [dx(largo),dz(ancho),dy(alto)]
+function empacar(items,V){
+ const C=50,G=new Map(),P=[];let pts=[{x:0,y:0,z:0}],kg=0;const out=[];
+ const cells=(b,f)=>{for(let i=Math.floor(b.x/C);i<=Math.floor((b.x+b.dx-1)/C);i++)for(let j=Math.floor(b.y/C);j<=Math.floor((b.y+b.dy-1)/C);j++)for(let k=Math.floor(b.z/C);k<=Math.floor((b.z+b.dz-1)/C);k++)f(i+','+j+','+k)};
+ const choca=b=>{let hit=false;const seen=new Set();cells(b,key=>{if(hit)return;const L=G.get(key);if(!L)return;for(const id of L){if(seen.has(id))continue;seen.add(id);const o=P[id];
+  if(b.x<o.x+o.dx&&o.x<b.x+b.dx&&b.y<o.y+o.dy&&o.y<b.y+b.dy&&b.z<o.z+o.dz&&o.z<b.z+b.dz){hit=true;return}}});return hit};
+ const soporte=b=>{if(b.y===0)return true;let area=0;const seen=new Set();cells({x:b.x,y:b.y-1,z:b.z,dx:b.dx,dy:1,dz:b.dz},key=>{const L=G.get(key);if(!L)return;for(const id of L){if(seen.has(id))continue;seen.add(id);const o=P[id];
+  if(o.y+o.dy!==b.y)continue;const ox=Math.min(b.x+b.dx,o.x+o.dx)-Math.max(b.x,o.x),oz=Math.min(b.z+b.dz,o.z+o.dz)-Math.max(b.z,o.z);
+  if(ox>0&&oz>0){if(!o.u.apil){area=-1e9;return}area+=ox*oz}}});return area>=0.75*b.dx*b.dz};
+ for(const u of items){
+  if(kg+u.kg>V.kg){out.push(u);continue}
+  let best=null;
+  for(const p of pts){if(best&&(p.x>best.x||(p.x===best.x&&p.y>best.y)))continue;
+   for(const[dx,dz,dy]of orients(u)){const b={x:p.x,y:p.y,z:p.z,dx,dy,dz};
+    if(b.x+dx>V.L||b.y+dy>V.H||b.z+dz>V.W)continue;
+    if(best&&!(b.x<best.x||(b.x===best.x&&(b.y<best.y||(b.y===best.y&&b.z<best.z)))))continue;
+    if(choca(b)||!soporte(b))continue;best=b}}
+  if(!best){out.push(u);continue}
+  best.u=u;const id=P.length;P.push(best);kg+=u.kg;cells(best,k=>{let L=G.get(k);if(!L)G.set(k,L=[]);L.push(id)});
+  pts=pts.filter(q=>!(q.x>=best.x&&q.x<best.x+best.dx&&q.y>=best.y&&q.y<best.y+best.dy&&q.z>=best.z&&q.z<best.z+best.dz));
+  for(const q of[{x:best.x+best.dx,y:best.y,z:best.z},{x:best.x,y:best.y+best.dy,z:best.z},{x:best.x,y:best.y,z:best.z+best.dz}])
+   if(q.x<V.L&&q.y<V.H&&q.z<V.W&&!pts.some(r=>r.x===q.x&&r.y===q.y&&r.z===q.z))pts.push(q)}
+ return{P,out,kg}}
+
+function calcular(){
+ const V=VEH[S.veh||'C20'];let U,info=null;
+ if((S.modo||'pallet')==='pallet'){const r=paletizar();U=r.U;info=r.info}else U=sueltas();
+ const sinCaber=S.P.map((p,pi)=>({pi,no:(info&&info[pi]&&info[pi].full<=0)}));
+ if(U.length>6000){$('#res').innerHTML='<div class="box bad">Son más de 6.000 unidades sueltas: demasiadas para el simulador. Paletiza la carga o baja la cantidad.</div>';return}
+ U.sort((a,b)=>b.par-a.par||(b.l*b.a*b.h)-(a.l*a.a*a.h)||a.pi-b.pi);
+ const viajes=[];let rest=U;
+ while(rest.length&&viajes.length<30){const r=empacar(rest,V);if(!r.P.length)break;viajes.push(r);rest=r.out}
+ R={V,U,info,viajes,sobra:rest,sinCaber};trip=0;S.R=resumenTxt();save();mostrar();ir('t3')}
+
+function stats(v){const V=R.V,vol=v.P.reduce((s,b)=>s+b.dx*b.dy*b.dz,0),cajas=v.P.reduce((s,b)=>s+b.u.n,0),pisoA=v.P.filter(b=>b.y===0).reduce((s,b)=>s+b.dx*b.dz,0);
+ return{n:v.P.length,cajas,kg:v.kg,pv:vol/(V.L*V.W*V.H)*100,pp:v.kg/V.kg*100,piso:pisoA/(V.L*V.W)*100}}
+function limitante(v,s){if(!v||!v.out.length)return `Cabe todo, así que nada lo limita. Lo que más se llena es <b>${s.pp>s.pv?'el peso':'el volumen'}</b>.`;
+ const mk=Math.min(...v.out.map(u=>u.kg));if(v.kg+mk>R.V.kg)return'En el viaje 1 el límite lo pone <b>el peso</b>: ya no aguanta otra unidad.';
+ return S.modo==='pallet'&&!S.palApil?'En el viaje 1 el límite lo pone <b>el espacio</b>: se acabó el piso (las estibas no se apilan).':'En el viaje 1 el límite lo pone <b>el espacio</b>: ya no cabe otra unidad.'}
+
+function mostrar(){
+ if(!R){$('#res').innerHTML='<p class="mut">Presiona <b>Acomodar automático</b> en el paso 2.</p>';return}
+ const tot=R.U.reduce((s,u)=>s+u.n,0),uni=R.U[0]?.tipo==='pal'?'estibas':'cajas',st=R.viajes.map(stats),v0=st[0]||{n:0,cajas:0,kg:0,pv:0,pp:0,piso:0};
+ let h='';
+ if(R.info)h+=`<h3>Paletizado</h3><div class="scroll"><table><tr><th>Producto</th><th class="n">Por capa</th><th class="n">Capas</th><th class="n">Por estiba</th><th class="n">Base</th></tr>${R.info.map(x=>`<tr><td>${esc(S.P[x.pi].nom)}</td><td class="n">${x.porCapa}</td><td class="n">${x.capas}</td><td class="n">${x.full}</td><td class="n">${fmt(x.base)} %</td></tr>`).join('')}</table></div>`+
+  (R.info.some(x=>x.full<=0)?'<div class="box bad">Algún producto no cabe en la estiba con esa altura o peso máximo.</div>':'');
+ h+=`<h3>Cargue</h3>`;
+ h+=R.viajes.length?`<div class="box ${R.viajes.length===1&&!R.sobra.length?'ok':'warn'}">${R.viajes.length===1&&!R.sobra.length?`Todo cabe en <b>un solo viaje</b>.`:`Se necesitan <b>${R.viajes.length} viajes</b> en ${esc(R.V.n)}.`} Total: ${fmt(tot,0)} cajas${uni==='estibas'?` en ${R.U.length} estibas`:''}.</div>`:'<div class="box bad">Ninguna unidad cabe en este vehículo. Revisa medidas o peso.</div>';
+ if(R.sobra.length)h+=`<div class="box bad">${R.sobra.length} ${uni} no se pudieron cargar (más grandes o pesadas que el vehículo, o se pasó de 30 viajes).</div>`;
+ h+=`<div class="box info">${limitante(R.viajes[0],v0)}</div>`;
+ $('#res').innerHTML=h;
+ $('#trips').innerHTML=R.viajes.length>1?`<label>Ver viaje<select id="tripSel">${R.viajes.map((v,i)=>`<option value="${i}">Viaje ${i+1}: ${st[i].n} ${uni} · ${fmt(st[i].pv)} % vol · ${fmt(st[i].pp)} % peso</option>`).join('')}</select></label>`:'';
+ if($('#tripSel'))$('#tripSel').onchange=e=>{trip=+e.target.value;vista='auto';dibujar()};
+ $('#uTxt').textContent=unidad1()?`${unidad1().tipo==='pal'?'estiba':'caja'} de ${fmt(unidad1().l/100,2)} × ${fmt(unidad1().a/100,2)} × ${fmt(unidad1().h/100,2)} m, ${fmt(unidad1().kg,0)} kg`:'—';
+ vista='auto';dibujar()}
+
+/* ---------------- plan manual ---------------- */
+const unidad1=()=>R?R.U.filter(u=>u.pi===0).sort((a,b)=>b.n-a.n)[0]:null;
+function planManual(){
+ if(!R){$('#mRes').innerHTML='<div class="box warn">Primero haz el acomodo automático (paso 2).</div>';return}
+ const u=unidad1(),V=R.V,num=id=>Math.max(0,parseInt($('#'+id).value)||0),P=[],err=[];
+ if(!u){$('#mRes').innerHTML='<div class="box bad">El producto 1 no tiene unidades.</div>';return}
+ const dims=o=>o==0?[u.l,u.a]:[u.a,u.l];
+ const A={o:+$('#mA_o').value,x:num('mA_x'),z:num('mA_z'),y:num('mA_y')},B={p:$('#mB_p').value,o:+$('#mB_o').value,x:num('mB_x'),z:num('mB_z'),y:num('mB_y')};
+ const[ax,az]=dims(A.o),[bx,bz]=dims(B.o),bx0=B.p==='x'?A.x*ax:0,bz0=B.p==='z'?A.z*az:0;
+ for(const[blk,x0,z0,dx,dz,nm]of[[A,0,0,ax,az,'A'],[B,bx0,bz0,bx,bz,'B']]){
+  if(!blk.x||!blk.z||!blk.y)continue;
+  if(blk.y>1&&!u.apil)err.push(`Bloque ${nm}: esta unidad no se puede apilar, usa 1 nivel.`);
+  if(x0+blk.x*dx>V.L)err.push(`Bloque ${nm}: a lo largo ocupa ${fmt((x0+blk.x*dx)/100,2)} m y el vehículo mide ${fmt(V.L/100,2)} m.`);
+  if(z0+blk.z*dz>V.W)err.push(`Bloque ${nm}: a lo ancho ocupa ${fmt((z0+blk.z*dz)/100,2)} m y el vehículo mide ${fmt(V.W/100,2)} m.`);
+  if(blk.y*u.h>V.H)err.push(`Bloque ${nm}: ${blk.y} niveles miden ${fmt(blk.y*u.h/100,2)} m y el vehículo tiene ${fmt(V.H/100,2)} m de alto.`);
+  for(let i=0;i<blk.x;i++)for(let k=0;k<blk.z;k++)for(let j=0;j<blk.y;j++)P.push({x:x0+i*dx,z:z0+k*dz,y:j*u.h,dx,dz,dy:u.h,u})}
+ // solapes entre bloques
+ const solapa=P.some((p,i)=>P.some((q,j)=>j>i&&p.x<q.x+q.dx&&q.x<p.x+p.dx&&p.z<q.z+q.dz&&q.z<p.z+p.dz&&p.y<q.y+q.dy&&q.y<p.y+p.dy));
+ if(solapa)err.push('Los bloques A y B se montan uno sobre otro. Revisa la ubicación del bloque B.');
+ const kg=P.length*u.kg;if(kg>V.kg)err.push(`Tu plan pesa ${fmt(kg,0)} kg y el vehículo carga ${fmt(V.kg,0)} kg.`);
+ const disp=R.U.filter(x=>x.pi===0).length;
+ const auto=R.viajes[0]?R.viajes[0].P.filter(b=>b.u.pi===0&&R.viajes[0].P.every(c=>c.u.pi===0)).length:0;
+ // máximo automático solo con unidades del producto 1
+ const soloP1=empacar(Array.from({length:Math.min(3000,Math.max(disp,P.length,1)*3)},()=>({...u})),V).P.length;
+ M={P,err,kg,n:P.length,soloP1,pv:P.reduce((s,b)=>s+b.dx*b.dy*b.dz,0)/(V.L*V.W*V.H)*100,pp:kg/V.kg*100,A,B};
+ let h=err.length?err.map(e=>`<div class="box bad">✘ ${esc(e)}</div>`).join(''):`<div class="box ok">✔ Tu plan cabe: <b>${P.length}</b> ${u.tipo==='pal'?'estibas':'cajas'}, ${fmt(M.pv)} % del volumen y ${fmt(M.pp)} % del peso.</div>`;
+ if(!err.length)h+=P.length>soloP1?`<div class="box ok">🏆 ¡Le ganaste al acomodo automático! Él solo metió ${soloP1}.</div>`:P.length===soloP1?`<div class="box ok">Empataste con el acomodo automático (${soloP1}).</div>`:`<div class="box warn">El acomodo automático mete <b>${soloP1}</b> unidades de este tipo en un viaje. Te ${soloP1-P.length===1?'falta 1':'faltan '+(soloP1-P.length)}: prueba combinar sentidos con el bloque B.</div>`;
+ $('#mRes').innerHTML=h;S.M={A,B,n:P.length,soloP1,err:err.length,pv:M.pv,pp:M.pp};save();vista='man';dibujar()}
+$('#mCalc').onclick=planManual;
+
+/* ---------------- 3D ---------------- */
+const cont=$('#v3d'),ren=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));cont.prepend(ren.domElement);
+const esc3=new THREE.Scene();esc3.background=new THREE.Color('#0f1a12');
+const cam=new THREE.PerspectiveCamera(45,1,1,20000),ctl=new OrbitControls(cam,ren.domElement);ctl.enableDamping=true;
+esc3.add(new THREE.HemisphereLight(0xffffff,0x334433,1.1));const dl=new THREE.DirectionalLight(0xffffff,1.2);dl.position.set(600,1200,800);esc3.add(dl);
+let grupo=new THREE.Group();esc3.add(grupo);let vista='auto',piezas=[];
+const geo=new THREE.BoxGeometry(1,1,1),egeo=new THREE.EdgesGeometry(geo),mats={},lmat=new THREE.LineBasicMaterial({color:0x0b140d,transparent:true,opacity:.55});
+const mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));const madera=mat('#9a6b3c');
+function caja(g,x,y,z,dx,dy,dz,c,bordes){const m=new THREE.Mesh(geo,mat(c));m.scale.set(dx,dy,dz);m.position.set(x+dx/2,y+dy/2,z+dz/2);g.add(m);
+ if(bordes){const l=new THREE.LineSegments(egeo,lmat);l.scale.copy(m.scale);l.position.copy(m.position);g.add(l)}}
+function resize(){const w=cont.clientWidth,h=cont.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(cont);
+function encuadre(V,top){const c=new THREE.Vector3(V.L/2,V.H/2,V.W/2),d=Math.max(V.L,V.W*2.2)*1.05/Math.min(1,Math.max(.35,cam.aspect*.75));ctl.target.copy(c);
+ if(top)cam.position.set(V.L/2,d*1.25,V.W/2+1);else cam.position.set(V.L*1.05,V.H*2.3,V.W+d*.85);ctl.update()}
+function dibujar(){
+ esc3.remove(grupo);grupo.traverse(o=>{if(o.geometry&&o.geometry!==geo&&o.geometry!==egeo)o.geometry.dispose()});grupo=new THREE.Group();esc3.add(grupo);piezas=[];
+ const V=R?R.V:VEH[S.veh||'C20'];
+ // vehículo
+ const fl=new THREE.Mesh(new THREE.BoxGeometry(V.L,4,V.W),new THREE.MeshLambertMaterial({color:'#3b4a3e'}));fl.position.set(V.L/2,-2,V.W/2);grupo.add(fl);
+ const ed=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(V.L,V.H,V.W)),new THREE.LineBasicMaterial({color:0x7fd34a}));ed.position.set(V.L/2,V.H/2,V.W/2);grupo.add(ed);
+ const cab=new THREE.Mesh(new THREE.BoxGeometry(6,V.H,V.W),new THREE.MeshLambertMaterial({color:'#39A900',transparent:true,opacity:.18}));cab.position.set(-3,V.H/2,V.W/2);grupo.add(cab);
+ const lista=vista==='man'&&M?M.P:(R&&R.viajes[trip]?R.viajes[trip].P:[]);
+ const nCajas=lista.reduce((s,b)=>s+(b.u.tipo==='pal'?b.u.n:1),0),bordes=nCajas<=2500;
+ lista.forEach((b,i)=>{const g=new THREE.Group(),c=S.P[b.u.pi]?.c||'#999';
+  if(b.u.tipo==='pal'){const rot=b.dx!==b.u.l;// estiba girada
+   caja(g,b.x,b.y,b.z,b.dx,15,b.dz,'#9a6b3c',true);
+   const pat=b.u.pat,ph=b.u.ph;let quedan=b.u.n;
+   if(nCajas<=5000){for(let k=0;k<b.u.cap&&quedan>0;k++)for(const r of pat){if(quedan--<=0)break;
+     const rx=rot?r.y:r.x,rz=rot?r.x:r.y,rw=rot?r.d:r.w,rd=rot?r.w:r.d;caja(g,b.x+rx,b.y+15+k*ph,b.z+rz,rw,ph,rd,c,bordes)}}
+   else caja(g,b.x,b.y+15,b.z,b.dx,b.dy-15,b.dz,c,true)}
+  else caja(g,b.x,b.y,b.z,b.dx,b.dy,b.dz,c,bordes);
+  grupo.add(g);piezas.push(g)});
+ $('#paso').max=piezas.length;$('#paso').value=piezas.length;$('#pasoTxt').textContent=piezas.length?`Mostrando las ${piezas.length} unidades (orden de cargue: de la cabina hacia las puertas).`:'';
+ encuadre(V,false);hud(V,lista);leyenda();kpis(lista)}
+$('#paso').oninput=e=>{const n=+e.target.value;piezas.forEach((g,i)=>g.visible=i<n);$('#pasoTxt').textContent=`Unidad ${n} de ${piezas.length} cargada.`};
+function hud(V,lista){$('#hud').innerHTML=`<b>${esc(V.n)}</b><br>${vista==='man'?'Mi plan':R&&R.viajes.length>1?`Automático · viaje ${trip+1} de ${R.viajes.length}`:'Automático'} · ${lista.length} unidades<br><span style="opacity:.75">Verde translúcido = cabina · fondo abierto = puertas</span>`;
+ $('#vAuto').classList.toggle('on',vista!=='man');$('#vMan').classList.toggle('on',vista==='man')}
+function leyenda(){$('#legend').innerHTML=S.P.map(p=>`<span><i style="background:${p.c}"></i>${esc(p.nom)} · parada ${p.par}</span>`).join('')+(S.modo==='pallet'?'<span><i style="background:#9a6b3c"></i>Estiba</span>':'')}
+function kpis(lista){if(!R){$('#kpis').innerHTML='';return}
+ const V=R.V,vol=lista.reduce((s,b)=>s+b.dx*b.dy*b.dz,0)/(V.L*V.W*V.H)*100,kg=lista.reduce((s,b)=>s+b.u.kg,0),pp=kg/V.kg*100,piso=lista.filter(b=>b.y===0).reduce((s,b)=>s+b.dx*b.dz,0)/(V.L*V.W)*100,caj=lista.reduce((s,b)=>s+b.u.n,0);
+ const k=(n,l,p)=>`<div class="kpi"><div class="n">${n}</div><div class="l">${l}</div>${p!=null?`<div class="bar"><i style="width:${Math.min(100,p)}%;background:${p>100?'var(--bad)':'var(--g)'}"></i></div>`:''}</div>`;
+ $('#kpis').innerHTML=k(fmt(vol)+' %','Ocupación por volumen',vol)+k(fmt(pp)+' %','Ocupación por peso',pp)+k(fmt(piso)+' %','Piso ocupado',piso)+k(fmt(caj,0),'Cajas en este viaje',null)+k(R.viajes.length||'—','Viajes (automático)',null)}
+$('#vAuto').onclick=()=>{vista='auto';dibujar()};$('#vMan').onclick=()=>{if(!M){ir('t4');return}vista='man';dibujar()};
+$('#vCam').onclick=()=>encuadre(R?R.V:VEH[S.veh||'C20'],false);$('#vTop').onclick=()=>encuadre(R?R.V:VEH[S.veh||'C20'],true);
+(function loop(){requestAnimationFrame(loop);ctl.update();ren.render(esc3,cam)})();
+
+/* ---------------- entrega ---------------- */
+document.querySelectorAll('[data-k]').forEach(el=>{el.value=S[el.dataset.k]??'';el.addEventListener('input',()=>{S[el.dataset.k]=el.value;save()})});
+function resumenTxt(){if(!R)return'';const st=R.viajes.map(stats);
+ return `Vehículo: ${R.V.n} (${fmt(R.V.L/100,2)} × ${fmt(R.V.W/100,2)} × ${fmt(R.V.H/100,2)} m, ${fmt(R.V.kg,0)} kg)
+Modo: ${S.modo==='pallet'?`paletizado en ${PAL[S.pal].n}, altura máx. ${S.hMax} m, ${S.pMax} kg por estiba, ${S.palApil?'apilables':'no apilables'}`:'cajas sueltas'}
+Productos:
+`+S.P.map((p,i)=>`  ${i+1}. ${p.nom}: ${p.l}×${p.a}×${p.h} cm, ${p.kg} kg, ${p.cant} u, parada ${p.par}${p.apil?'':', NO apilable'}${p.arr?', este lado arriba':''}`).join('\n')+
+ (R.info?'\nPaletizado: '+R.info.map(x=>`${S.P[x.pi].nom} ${x.porCapa}/capa × ${x.capas} capas = ${x.full} por estiba (base ${fmt(x.base)} %)`).join('; '):'')+
+ `\nViajes (automático): ${R.viajes.length}${R.sobra.length?` · ${R.sobra.length} unidades sin cargar`:''}\n`+st.map((s,i)=>`  Viaje ${i+1}: ${s.n} unidades, ${s.cajas} cajas, ${fmt(s.kg,0)} kg, ${fmt(s.pv)} % volumen, ${fmt(s.pp)} % peso, ${fmt(s.piso)} % piso`).join('\n')}
+function texto(){const m=S.M;return `SIMULADOR DE CUBICAJE 3D · LogiLab SENA
+Aprendiz: ${S.nombre||''} · Documento: ${S.doc||''} · Ficha: ${S.ficha||''}
+
+${resumenTxt()||'(sin acomodo automático)'}
+
+MI PLAN: ${m?`Bloque A ${m.A.x}×${m.A.z}×${m.A.y} (sentido ${m.A.o==0?'largo a lo largo':'largo a lo ancho'})${m.B.x&&m.B.z&&m.B.y?` + Bloque B ${m.B.x}×${m.B.z}×${m.B.y} ${m.B.p==='x'?'a continuación':'al lado'} (sentido ${m.B.o==0?'largo a lo largo':'largo a lo ancho'})`:''} = ${m.n} unidades, ${fmt(m.pv)} % volumen, ${fmt(m.pp)} % peso${m.err?' · CON ERRORES':''}. Automático con el mismo producto: ${m.soloP1}.`:'(no lo hizo)'}
+
+CONCLUSIÓN: ${S.concl||''}
+
+(Adjuntar imagen 3D)`}
+function puntaje(){let p=0;if(R)p+=40;if(S.M&&!S.M.err)p+=S.M.soloP1?Math.min(40,Math.round(40*S.M.n/S.M.soloP1)):0;if((S.concl||'').length>=80)p+=20;return p}
+function entrega(){$('#txt').value=texto();const f=[];if(!S.doc)f.push('documento');if(!S.nombre)f.push('nombre');if(!S.ficha)f.push('ficha');if(!R)f.push('acomodo automático');if(!S.M)f.push('mi plan');if((S.concl||'').length<80)f.push('conclusión (mínimo 3 líneas)');
+ $('#faltan').innerHTML=f.length?`<div class="box warn">Te falta: ${f.join(', ')}.</div>`:'<div class="box ok">Todo listo para enviar.</div>'}
+$('#llBtn').onclick=async()=>{const b=$('#llBtn'),out=$('#llRes'),doc=String(S.doc||'').replace(/\D/g,''),fic=String(S.ficha||'').replace(/\D/g,'');
+ if(!doc||!fic||(S.nombre||'').trim().length<3){out.innerHTML='<div class="box warn">Escribe documento, nombre y ficha.</div>';return}
+ b.disabled=true;b.textContent='Enviando…';const t=texto();
+ try{const r=await fetch(LL_API+'/api/entregar',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({documento:doc,nombre:S.nombre,nombre_actividad:NOMBRE_ACT,actividad:'GL'+fic+'-'+ACT,contenido:{actividad:NOMBRE_ACT,reporte:t.split('\n')},puntaje:puntaje()})});
+  const j=await r.json().catch(()=>({ok:false,error:'Sin respuesta del servidor'}));
+  out.innerHTML=j.ok?`<div class="box ok">✔ Recibido, ${esc(j.nombre)}. Recibo <b>${esc(j.recibo)}</b>. Mira tu calificación en <a href="../mis-notas/">Mis notas</a>. Envía la imagen 3D por WhatsApp al instructor.</div>`:`<div class="box bad">${esc(j.error||'Error')}. Usa el respaldo de abajo.</div>`}
+ catch(x){out.innerHTML='<div class="box bad">Sin conexión con LogiLab. Usa el respaldo de abajo.</div>'}
+ finally{b.disabled=false;b.textContent='📤 Enviar a LogiLab'}};
+$('#resp').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const t=texto(),m=b.dataset.m;
+ if(m==='wa')window.open('https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(t),'_blank');
+ if(m==='mail')location.href='mailto:'+CORREO+'?subject='+encodeURIComponent('Simulador de cubicaje · '+(S.nombre||''))+'&body='+encodeURIComponent(t);
+ if(m==='copy'){try{await navigator.clipboard.writeText(t)}catch(x){$('#txt').select();document.execCommand('copy')}$('#m5').innerHTML='<div class="box ok">Copiado.</div>'}
+ if(m==='file'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain;charset=utf-8'}));a.download='Cubicaje_'+(S.nombre||'aprendiz').replace(/\s+/g,'_')+'.txt';a.click();$('#m5').innerHTML='<div class="box ok">Archivo descargado.</div>'}};
+$('#png').onclick=()=>{ren.render(esc3,cam);const a=document.createElement('a');a.href=ren.domElement.toDataURL('image/png');a.download='Cubicaje3D_'+(S.nombre||'aprendiz').replace(/\s+/g,'_')+'.png';a.click()};
+
+/* ---------------- navegación ---------------- */
+function ir(id){document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));if(id==='t5')entrega()}
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b)ir(b.dataset.t)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b)ir(b.dataset.ir)});
+$('#calc').onclick=()=>{const b=$('#calc');b.textContent='Acomodando…';setTimeout(()=>{try{calcular()}finally{b.textContent='▶ Acomodar automático'}},30)};
+$('#tema').onclick=()=>{const r=document.documentElement,o=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=o?'light':'dark';try{localStorage.setItem('ll_tema',r.dataset.theme)}catch(x){}};
+try{const Rc=JSON.parse(localStorage.getItem('ll_recibos')||'{}'),d=Object.keys(Rc);if(!S.doc&&d.length===1){S.doc=d[0];$('#doc').value=d[0]}}catch(x){}
+if(!S.ficha){S.ficha='3229854';document.querySelector('[data-k="ficha"]').value='3229854'}
+save();pintarProds();cargarCfg();resize();dibujar();
+window.__sim={calcular,get R(){return R},get M(){return M},S};
+</script>
+</body>
+</html>
