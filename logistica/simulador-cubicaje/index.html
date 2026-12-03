@@ -16,7 +16,7 @@ header h1{margin:4px 0 2px;font-size:1.35rem}header p{margin:0;color:#c9d6c4;fon
 header a,header button{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:15px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
 @media(max-width:700px){header{flex-direction:column-reverse}}
 .wrap{display:grid;grid-template-columns:minmax(330px,430px) 1fr;gap:12px;padding:12px;max-width:1500px;margin:0 auto}
-@media(max-width:900px){.wrap{grid-template-columns:1fr}.view{position:static}#v3d{height:52vh}}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}.view{position:static}#v3d{height:56vh}.vbar{top:auto!important;bottom:8px;left:8px;right:8px!important;flex-direction:row!important;flex-wrap:wrap;justify-content:center}.vbar button{padding:5px 8px}.hud{max-width:calc(100% - 20px)}}
 .panel{display:flex;flex-direction:column;gap:12px}
 nav{display:flex;gap:6px;overflow-x:auto;padding:2px}
 nav button{flex:0 0 auto;border:1px solid var(--ln);background:var(--card);color:var(--dk);padding:8px 12px;border-radius:999px;font-weight:600;cursor:pointer;font-size:.9rem}
@@ -42,12 +42,12 @@ textarea{min-height:90px}
 .prod .hd input{font-weight:700}
 .chk{display:flex;align-items:center;font-weight:500;margin:6px 0;font-size:.9rem}
 .view{position:sticky;top:8px;align-self:start;display:flex;flex-direction:column;gap:10px}
-#v3d{position:relative;width:100%;height:min(62vh,620px);min-height:340px;background:#0f1a12;border-radius:12px;overflow:hidden;border:1px solid var(--ln)}
+#v3d{position:relative;width:100%;height:min(62vh,620px);min-height:340px;background:#e7eae6;border-radius:12px;overflow:hidden;border:1px solid var(--ln)}
 #v3d canvas{display:block;width:100%;height:100%;touch-action:none}
 .hud{position:absolute;left:10px;top:10px;background:rgba(15,26,18,.82);color:#e6ede2;border-radius:10px;padding:8px 10px;font-size:.82rem;max-width:70%}
 .hud b{color:#7fd34a}
 .vbar{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
-.vbar button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:.82rem}
+.vbar button{background:rgba(20,38,26,.82);color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:.82rem}
 .vbar button.on{background:var(--g);color:#0f1d12;font-weight:700}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
 .kpi{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:8px 10px}
@@ -95,7 +95,7 @@ a{color:var(--gd)}
 
  <section class="tab" id="t2"><div class="card">
   <h2>2 · Unidad de carga y vehículo</h2>
-  <label>¿Cómo va la carga?<select id="modo"><option value="pallet">En estibas (paletizada)</option><option value="suelto">Cajas sueltas</option></select></label>
+  <p class="small mut">La estiba se usa para los productos marcados <b>"Va en estiba"</b> en el paso 1. Los demás van como cajas sueltas en el mismo viaje.</p>
   <div id="palCfg">
    <div class="row">
     <label>Estiba<select id="pal"><option value="IND">Industrial 120 × 100</option><option value="EUR">EUR 120 × 80</option></select></label>
@@ -162,7 +162,7 @@ a{color:var(--gd)}
 
 <div class="view">
  <div id="v3d"><div class="hud" id="hud">Arma tu carga y presiona <b>Acomodar automático</b>.</div>
-  <div class="vbar"><button id="vAuto" class="on">Automático</button><button id="vMan">Mi plan</button><button id="vCam">↺ Vista</button><button id="vTop">⬒ Planta</button></div></div>
+  <div class="vbar"><button id="vAuto" class="on">Automático</button><button id="vMan">Mi plan</button><button id="vTodos">🚚 Todos los viajes</button><button id="vCam">↺ Vista</button><button id="vTop">⬒ Planta</button></div></div>
  <div class="kpis" id="kpis"></div>
  <div class="legend" id="legend"></div>
  <p class="small mut" style="margin:0">Arrastra para girar, rueda o pellizco para acercar. Medidas internas típicas; cambian según fabricante y carrocería. El acomodo automático es heurístico: acomoda bien, pero no siempre encuentra el máximo posible. ¡Intenta ganarle con tu plan!</p>
@@ -204,20 +204,27 @@ const EJ={
   {nom:'Aceite (Maicao)',l:40,a:30,h:30,kg:18,cant:120,par:1,apil:true,arr:true},
   {nom:'Electrodomésticos (Uribia)',l:70,a:60,h:90,kg:35,cant:16,par:2,apil:false,arr:true},
   {nom:'Huevos (Uribia, frágil)',l:60,a:30,h:30,kg:12,cant:30,par:2,apil:false,arr:true}]},
+ mix:{t:'Despacho mixto en tractomula 3S3 (estibas + cajas sueltas)',pal:'IND',hMax:1.65,pMax:1000,palApil:false,veh:'S33',P:[
+  {nom:'Sal Manaure',l:40,a:30,h:25,kg:15,cant:360,par:2,apil:true,arr:true,pal:true},
+  {nom:'Agua',l:32,a:22,h:30,kg:9,cant:320,par:2,apil:true,arr:true,pal:true},
+  {nom:'Arroz',l:50,a:35,h:20,kg:25,cant:120,par:1,apil:true,arr:true,pal:true},
+  {nom:'Mochilas wayuu',l:60,a:40,h:40,kg:9,cant:90,par:1,apil:true,arr:false,pal:false},
+  {nom:'Neveras',l:70,a:65,h:160,kg:60,cant:8,par:1,apil:false,arr:true,pal:false}]},
  expo:{t:"Exportación de café en 40' DRY",modo:'pallet',pal:'EUR',hMax:1.80,pMax:1000,palApil:false,veh:'C40',P:[{nom:'Café en caja',l:40,a:30,h:30,kg:12,cant:1500,par:1,apil:true,arr:true}]}};
 
 /* ---------------- estado ---------------- */
 let S={};try{S=JSON.parse(localStorage.getItem(LSK))||{}}catch(e){}
-if(!S.P){S={...S,...JSON.parse(JSON.stringify(EJ.sal))};S.P.forEach((p,i)=>p.c=COL[i])}
+if(!S.P){S={...S,...JSON.parse(JSON.stringify(EJ.mix))};S.P.forEach((p,i)=>p.c=COL[i])}
+S.P.forEach(p=>{if(p.pal==null)p.pal=S.modo==='pallet'});
 const save=()=>{try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}};
 let R=null,M=null,trip=0;
 
 /* ---------------- formulario de productos ---------------- */
 $('#ejemplo').innerHTML+=Object.entries(EJ).map(([k,v])=>`<option value="${k}">${v.t}</option>`).join('');
-$('#ejemplo').onchange=e=>{const v=EJ[e.target.value];if(!v)return;Object.assign(S,JSON.parse(JSON.stringify(v)));S.P.forEach((p,i)=>p.c=COL[i]);save();pintarProds();cargarCfg();R=null;M=null;dibujar();e.target.value=''};
+$('#ejemplo').onchange=e=>{const v=EJ[e.target.value];if(!v)return;Object.assign(S,JSON.parse(JSON.stringify(v)));S.P.forEach((p,i)=>{p.c=COL[i];if(p.pal==null)p.pal=v.modo==='pallet'});save();pintarProds();cargarCfg();R=null;M=null;dibujar();e.target.value=''};
 function pintarProds(){
  $('#prods').innerHTML=S.P.map((p,i)=>`<div class="prod" style="--c:${p.c}" data-i="${i}">
-  <div class="hd"><b>${i+1}</b><input data-f="nom" value="${esc(p.nom)}" aria-label="Nombre">${S.P.length>1?`<button class="btn sec sm" data-del="${i}" aria-label="Quitar">✕</button>`:''}</div>
+  <div class="hd"><input type="color" data-f="c" value="${p.c}" aria-label="Color" style="width:44px;height:38px;padding:2px"><input data-f="nom" value="${esc(p.nom)}" aria-label="Nombre">${S.P.length>1?`<button class="btn sec sm" data-del="${i}" aria-label="Quitar">✕</button>`:''}</div>
   <div class="row">
    <label>Largo cm<input data-f="l" type="number" min="1" value="${p.l}"></label>
    <label>Ancho cm<input data-f="a" type="number" min="1" value="${p.a}"></label>
@@ -226,21 +233,22 @@ function pintarProds(){
    <label>Cantidad<input data-f="cant" type="number" min="1" value="${p.cant}"></label>
    <label>Parada<select data-f="par">${[1,2,3].map(n=>`<option ${p.par==n?'selected':''}>${n}</option>`).join('')}</select></label>
   </div>
+  <label class="chk"><input type="checkbox" data-f="pal" ${p.pal?'checked':''}>Va en estiba (paletizado)</label>
   <label class="chk"><input type="checkbox" data-f="apil" ${p.apil?'checked':''}>Se le puede poner carga encima</label>
   <label class="chk"><input type="checkbox" data-f="arr" ${p.arr?'checked':''}>Este lado arriba (no se acuesta)</label>
  </div>`).join('');
 }
 $('#prods').addEventListener('input',e=>{const el=e.target,d=el.closest('.prod');if(!d||!el.dataset.f)return;const p=S.P[d.dataset.i],f=el.dataset.f;
- p[f]=el.type==='checkbox'?el.checked:['nom'].includes(f)?el.value:Math.max(0,parseFloat(String(el.value).replace(',','.'))||0);save()});
-$('#prods').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;S.P.splice(+b.dataset.del,1);S.P.forEach((p,i)=>p.c=COL[i]);save();pintarProds()});
-$('#addP').onclick=()=>{if(S.P.length>=8)return;S.P.push({nom:'Producto '+(S.P.length+1),l:40,a:30,h:30,kg:10,cant:50,par:1,apil:true,arr:true,c:COL[S.P.length]});save();pintarProds()};
+ p[f]=el.type==='checkbox'?el.checked:['nom','c'].includes(f)?el.value:Math.max(0,parseFloat(String(el.value).replace(',','.'))||0);save();if(f==='c')d.style.setProperty('--c',el.value)});
+$('#prods').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;S.P.splice(+b.dataset.del,1);save();pintarProds()});
+$('#addP').onclick=()=>{if(S.P.length>=8)return;S.P.push({nom:'Producto '+(S.P.length+1),l:40,a:30,h:30,kg:10,cant:50,par:1,apil:true,arr:true,pal:false,c:COL[S.P.length%COL.length]});save();pintarProds()};
 
 /* configuración */
 $('#veh').innerHTML=Object.entries(VEH).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
-function cargarCfg(){$('#modo').value=S.modo||'pallet';$('#pal').value=S.pal||'IND';$('#hMax').value=S.hMax??1.65;$('#pMax').value=S.pMax??1000;$('#palApil').checked=!!S.palApil;$('#veh').value=S.veh||'C20';cfgUI()}
-function cfgUI(){$('#palCfg').style.display=$('#modo').value==='pallet'?'':'none';const v=VEH[$('#veh').value];
+function cargarCfg(){$('#pal').value=S.pal||'IND';$('#hMax').value=S.hMax??1.65;$('#pMax').value=S.pMax??1000;$('#palApil').checked=!!S.palApil;$('#veh').value=S.veh||'C20';cfgUI()}
+function cfgUI(){const v=VEH[$('#veh').value];
  $('#vehInfo').innerHTML=`Medidas internas: <b>${fmt(v.L/100,2)} × ${fmt(v.W/100,2)} × ${fmt(v.H/100,2)} m</b> · volumen ${fmt(v.L*v.W*v.H/1e6,1)} m³ · carga útil ${fmt(v.kg/1000,1)} t.`}
-['modo','pal','hMax','pMax','palApil','veh'].forEach(id=>$('#'+id).addEventListener('change',()=>{const el=$('#'+id);S[id]=el.type==='checkbox'?el.checked:el.type==='number'?parseFloat(el.value)||0:el.value;save();cfgUI()}));
+['pal','hMax','pMax','palApil','veh'].forEach(id=>$('#'+id).addEventListener('change',()=>{const el=$('#'+id);S[id]=el.type==='checkbox'?el.checked:el.type==='number'?parseFloat(el.value)||0:el.value;save();cfgUI()}));
 
 /* ---------------- paletizado ---------------- */
 function grid(x0,y0,W,D,a,b){const nx=Math.floor(W/a+1e-9),ny=Math.floor(D/b+1e-9),r=[];for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)r.push({x:x0+i*a,y:y0+j*b,w:a,d:b});return r}
@@ -250,7 +258,7 @@ function patron(PL,PW,l,a){let best=[];const t=c=>{if(c.length>best.length)best=
   for(let k=1;k*q<PW;k++)t([...grid(0,0,PL,k*q,p,q),...grid(0,k*q,PL,PW-k*q,q,p)]);}
  return best}
 function paletizar(){const pal=PAL[S.pal||'IND'],hMax=(S.hMax||1.65)*100,pMax=S.pMax||1000,U=[],info=[];
- S.P.forEach((p,pi)=>{const pat=patron(pal.l,pal.a,p.l,p.a),porCapa=pat.length;
+ S.P.forEach((p,pi)=>{if(!p.pal)return;const pat=patron(pal.l,pal.a,p.l,p.a),porCapa=pat.length;
   let capas=Math.floor((hMax-15)/p.h+1e-9);if(p.kg>0)capas=Math.min(capas,Math.floor(pMax/(porCapa*p.kg)+1e-9));
   if(!p.apil)capas=Math.min(capas,1);
   const full=porCapa*capas;info.push({pi,porCapa,capas,full,base:porCapa*p.l*p.a/(pal.l*pal.a)*100});
@@ -258,7 +266,7 @@ function paletizar(){const pal=PAL[S.pal||'IND'],hMax=(S.hMax||1.65)*100,pMax=S.
   while(rest>0){const n=Math.min(full,rest),cap=Math.ceil(n/porCapa);
    U.push({pi,tipo:'pal',l:pal.l,a:pal.a,h:15+cap*p.h,kg:25+n*p.kg,n,cap,pat,ph:p.h,apil:!!S.palApil,arr:true,par:p.par});rest-=n}});
  return{U,info}}
-function sueltas(){const U=[];S.P.forEach((p,pi)=>{for(let i=0;i<p.cant;i++)U.push({pi,tipo:'caja',l:p.l,a:p.a,h:p.h,kg:p.kg,n:1,apil:p.apil,arr:p.arr,par:p.par})});return U}
+function sueltas(){const U=[];S.P.forEach((p,pi)=>{if(p.pal)return;for(let i=0;i<p.cant;i++)U.push({pi,tipo:'caja',l:p.l,a:p.a,h:p.h,kg:p.kg,n:1,apil:p.apil,arr:p.arr,par:p.par})});return U}
 
 /* ---------------- acomodo automático (puntos extremos) ---------------- */
 function orients(u){const o=[[u.l,u.a,u.h],[u.a,u.l,u.h]];if(!u.arr)o.push([u.l,u.h,u.a],[u.h,u.l,u.a],[u.a,u.h,u.l],[u.h,u.a,u.l]);
@@ -288,7 +296,7 @@ function empacar(items,V){
 
 function calcular(){
  const V=VEH[S.veh||'C20'];let U,info=null;
- if((S.modo||'pallet')==='pallet'){const r=paletizar();U=r.U;info=r.info}else U=sueltas();
+ const r=paletizar();info=r.info.length?r.info:null;U=[...r.U,...sueltas()];
  const sinCaber=S.P.map((p,pi)=>({pi,no:(info&&info[pi]&&info[pi].full<=0)}));
  if(U.length>6000){$('#res').innerHTML='<div class="box bad">Son más de 6.000 unidades sueltas: demasiadas para el simulador. Paletiza la carga o baja la cantidad.</div>';return}
  U.sort((a,b)=>b.par-a.par||(b.l*b.a*b.h)-(a.l*a.a*a.h)||a.pi-b.pi);
@@ -300,23 +308,23 @@ function stats(v){const V=R.V,vol=v.P.reduce((s,b)=>s+b.dx*b.dy*b.dz,0),cajas=v.
  return{n:v.P.length,cajas,kg:v.kg,pv:vol/(V.L*V.W*V.H)*100,pp:v.kg/V.kg*100,piso:pisoA/(V.L*V.W)*100}}
 function limitante(v,s){if(!v||!v.out.length)return `Cabe todo, así que nada lo limita. Lo que más se llena es <b>${s.pp>s.pv?'el peso':'el volumen'}</b>.`;
  const mk=Math.min(...v.out.map(u=>u.kg));if(v.kg+mk>R.V.kg)return'En el viaje 1 el límite lo pone <b>el peso</b>: ya no aguanta otra unidad.';
- return S.modo==='pallet'&&!S.palApil?'En el viaje 1 el límite lo pone <b>el espacio</b>: se acabó el piso (las estibas no se apilan).':'En el viaje 1 el límite lo pone <b>el espacio</b>: ya no cabe otra unidad.'}
+ return R.U.some(u=>u.tipo==='pal')&&!S.palApil&&!v.out.some(u=>u.tipo==='caja')?'En el viaje 1 el límite lo pone <b>el espacio</b>: se acabó el piso (las estibas no se apilan).':'En el viaje 1 el límite lo pone <b>el espacio</b>: ya no cabe otra unidad.'}
 
 function mostrar(){
  if(!R){$('#res').innerHTML='<p class="mut">Presiona <b>Acomodar automático</b> en el paso 2.</p>';return}
- const tot=R.U.reduce((s,u)=>s+u.n,0),uni=R.U[0]?.tipo==='pal'?'estibas':'cajas',st=R.viajes.map(stats),v0=st[0]||{n:0,cajas:0,kg:0,pv:0,pp:0,piso:0};
+ const tot=R.U.reduce((s,u)=>s+u.n,0),nPal=R.U.filter(u=>u.tipo==='pal').length,uni=nPal===R.U.length?'estibas':nPal?'unidades':'cajas',st=R.viajes.map(stats),v0=st[0]||{n:0,cajas:0,kg:0,pv:0,pp:0,piso:0};
  let h='';
  if(R.info)h+=`<h3>Paletizado</h3><div class="scroll"><table><tr><th>Producto</th><th class="n">Por capa</th><th class="n">Capas</th><th class="n">Por estiba</th><th class="n">Base</th></tr>${R.info.map(x=>`<tr><td>${esc(S.P[x.pi].nom)}</td><td class="n">${x.porCapa}</td><td class="n">${x.capas}</td><td class="n">${x.full}</td><td class="n">${fmt(x.base)} %</td></tr>`).join('')}</table></div>`+
   (R.info.some(x=>x.full<=0)?'<div class="box bad">Algún producto no cabe en la estiba con esa altura o peso máximo.</div>':'');
  h+=`<h3>Cargue</h3>`;
- h+=R.viajes.length?`<div class="box ${R.viajes.length===1&&!R.sobra.length?'ok':'warn'}">${R.viajes.length===1&&!R.sobra.length?`Todo cabe en <b>un solo viaje</b>.`:`Se necesitan <b>${R.viajes.length} viajes</b> en ${esc(R.V.n)}.`} Total: ${fmt(tot,0)} cajas${uni==='estibas'?` en ${R.U.length} estibas`:''}.</div>`:'<div class="box bad">Ninguna unidad cabe en este vehículo. Revisa medidas o peso.</div>';
+ h+=R.viajes.length?`<div class="box ${R.viajes.length===1&&!R.sobra.length?'ok':'warn'}">${R.viajes.length===1&&!R.sobra.length?`Todo cabe en <b>un solo viaje</b>.`:`Se necesitan <b>${R.viajes.length} viajes</b> en ${esc(R.V.n)}.`} Total: ${fmt(tot,0)} cajas${nPal?` (${nPal} estibas${nPal<R.U.length?` + ${R.U.length-nPal} cajas sueltas`:''})`:''}.</div>`:'<div class="box bad">Ninguna unidad cabe en este vehículo. Revisa medidas o peso.</div>';
  if(R.sobra.length)h+=`<div class="box bad">${R.sobra.length} ${uni} no se pudieron cargar (más grandes o pesadas que el vehículo, o se pasó de 30 viajes).</div>`;
  h+=`<div class="box info">${limitante(R.viajes[0],v0)}</div>`;
  $('#res').innerHTML=h;
  $('#trips').innerHTML=R.viajes.length>1?`<label>Ver viaje<select id="tripSel">${R.viajes.map((v,i)=>`<option value="${i}">Viaje ${i+1}: ${st[i].n} ${uni} · ${fmt(st[i].pv)} % vol · ${fmt(st[i].pp)} % peso</option>`).join('')}</select></label>`:'';
- if($('#tripSel'))$('#tripSel').onchange=e=>{trip=+e.target.value;vista='auto';dibujar()};
+ if($('#tripSel'))$('#tripSel').onchange=e=>{trip=+e.target.value;vista='auto';todos=false;dibujar()};
  $('#uTxt').textContent=unidad1()?`${unidad1().tipo==='pal'?'estiba':'caja'} de ${fmt(unidad1().l/100,2)} × ${fmt(unidad1().a/100,2)} × ${fmt(unidad1().h/100,2)} m, ${fmt(unidad1().kg,0)} kg`:'—';
- vista='auto';dibujar()}
+ vista='auto';todos=false;dibujar()}
 
 /* ---------------- plan manual ---------------- */
 const unidad1=()=>R?R.U.filter(u=>u.pi===0).sort((a,b)=>b.n-a.n)[0]:null;
@@ -349,58 +357,125 @@ function planManual(){
 $('#mCalc').onclick=planManual;
 
 /* ---------------- 3D ---------------- */
+Object.entries(VEH).forEach(([k,v])=>v.k=k);
 const cont=$('#v3d'),ren=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));cont.prepend(ren.domElement);
-const esc3=new THREE.Scene();esc3.background=new THREE.Color('#0f1a12');
-const cam=new THREE.PerspectiveCamera(45,1,1,20000),ctl=new OrbitControls(cam,ren.domElement);ctl.enableDamping=true;
-esc3.add(new THREE.HemisphereLight(0xffffff,0x334433,1.1));const dl=new THREE.DirectionalLight(0xffffff,1.2);dl.position.set(600,1200,800);esc3.add(dl);
-let grupo=new THREE.Group();esc3.add(grupo);let vista='auto',piezas=[];
-const geo=new THREE.BoxGeometry(1,1,1),egeo=new THREE.EdgesGeometry(geo),mats={},lmat=new THREE.LineBasicMaterial({color:0x0b140d,transparent:true,opacity:.55});
-const mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));const madera=mat('#9a6b3c');
-function caja(g,x,y,z,dx,dy,dz,c,bordes){const m=new THREE.Mesh(geo,mat(c));m.scale.set(dx,dy,dz);m.position.set(x+dx/2,y+dy/2,z+dz/2);g.add(m);
- if(bordes){const l=new THREE.LineSegments(egeo,lmat);l.scale.copy(m.scale);l.position.copy(m.position);g.add(l)}}
+ren.outputColorSpace=THREE.SRGBColorSpace;
+const esc3=new THREE.Scene();esc3.background=new THREE.Color('#e7eae6');
+const cam=new THREE.PerspectiveCamera(40,1,5,40000),ctl=new OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*.49;
+esc3.add(new THREE.HemisphereLight(0xffffff,0x9aa39a,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,1.5);dl.position.set(-900,1800,-700);esc3.add(dl);
+const dl2=new THREE.DirectionalLight(0xffffff,.45);dl2.position.set(900,600,900);esc3.add(dl2);
+const suelo=new THREE.Mesh(new THREE.PlaneGeometry(60000,60000),new THREE.MeshLambertMaterial({color:'#d9ddd8'}));suelo.rotation.x=-Math.PI/2;suelo.position.y=-.5;esc3.add(suelo);
+let grupo=new THREE.Group();esc3.add(grupo);let vista='auto',piezas=[],todos=false;
+const geo=new THREE.BoxGeometry(1,1,1),egeo=new THREE.EdgesGeometry(geo),lmat=new THREE.LineBasicMaterial({color:0x1b1f1b,transparent:true,opacity:.6});
+const smat={},std=(c,o={})=>{const k=c+JSON.stringify(o);return smat[k]||(smat[k]=new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.15,...o}))};
+
+/* textura con el nombre del producto */
+const tmat={};
+function lum(h){const n=parseInt(h.slice(1),16);return(.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255))/255}
+function matProd(p){const k=p.c+'|'+p.nom;if(tmat[k])return tmat[k];
+ const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');
+ x.fillStyle=p.c;x.fillRect(0,0,256,256);const gr=x.createLinearGradient(0,0,0,256);gr.addColorStop(0,'rgba(255,255,255,.16)');gr.addColorStop(1,'rgba(0,0,0,.12)');x.fillStyle=gr;x.fillRect(0,0,256,256);
+ x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=10;x.strokeRect(5,5,246,246);
+ x.fillStyle=lum(p.c)>.6?'#111':'#fff';x.textAlign='center';x.textBaseline='middle';
+ const pal=String(p.nom||'').split(/\s+/),ls=[];let cur='';x.font='bold 46px system-ui,Arial';
+ for(const w of pal){const t=cur?cur+' '+w:w;if(x.measureText(t).width>220&&cur){ls.push(cur);cur=w}else cur=t}if(cur)ls.push(cur);
+ const fs=Math.min(58,Math.floor(200/Math.max(1,ls.length)/1.15));x.font=`bold ${fs}px system-ui,Arial`;
+ ls.slice(0,4).forEach((l,i)=>{let f=fs;while(x.measureText(l).width>230&&f>14){f-=2;x.font=`bold ${f}px system-ui,Arial`}x.fillText(l,128,128+(i-(Math.min(4,ls.length)-1)/2)*fs*1.1);x.font=`bold ${fs}px system-ui,Arial`});
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+ return tmat[k]=new THREE.MeshLambertMaterial({map:t})}
+
+/* primitivas */
+function cubo(g,m,x0,y0,z0,dx,dy,dz,bordes){const o=new THREE.Mesh(geo,m);o.scale.set(dx,dy,dz);o.position.set(x0+dx/2,y0+dy/2,z0+dz/2);g.add(o);
+ if(bordes){const l=new THREE.LineSegments(egeo,lmat);l.scale.copy(o.scale);l.position.copy(o.position);g.add(l)}return o}
+const cx=(g,m,cxp,cyp,czp,dx,dy,dz)=>cubo(g,m,cxp-dx/2,cyp-dy/2,czp-dz/2,dx,dy,dz);
+function cil(g,m,r,len,x,y,z,eje){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,24),m);if(eje==='z')o.rotation.x=Math.PI/2;if(eje==='x')o.rotation.z=Math.PI/2;o.position.set(x,y,z);g.add(o);return o}
+function rueda(g,x,W,doble){const r=50,neg=std('#1c1c1c',{roughness:.9}),rin=std('#b9bec3',{metalness:.6});
+ for(const z of[-6,W+6]){const s=z<0?-1:1;cil(g,neg,r,doble?44:30,x,r,z+s*(doble?6:0),'z');cil(g,rin,r*.55,(doble?44:30)+1,x,r,z+s*(doble?6:0),'z')}}
+function estibaMadera(g,x,y,z,dx,dz){const w=std('#a8743f',{roughness:.85,metalness:0}),w2=std('#8c5e31',{roughness:.9,metalness:0});
+ const along=dx>=dz,L=along?dx:dz,A=along?dz:dx,put=(a,b,c,da,db,dc,m)=>along?cubo(g,m,x+a,y+b,z+c,da,db,dc):cubo(g,m,x+c,y+b,z+a,dc,db,da);
+ for(const c of[0,(A-10)/2,A-10])put(0,0,c,L,2.5,10,w2);            // tablas inferiores
+ for(const c of[0,(A-10)/2,A-10])for(const a of[0,(L-14)/2,L-14])put(a,2.5,c,14,10,10,w2); // tacos
+ const n=Math.max(5,Math.round(A/16));for(let i=0;i<n;i++)put(0,12.5,i*(A-11)/(n-1),L,2.5,11,w); // tablas superiores
+}
+
+/* vehículos */
+const COLV={C2:'#d63a2f',C3:'#1f5fd1',S33:'#1f5fd1',C20:'#c0392b',C40:'#e07b1a',C40H:'#2a7f62',R40:'#eef1f3'};
+const esCont=k=>/^C(20|40)|^R40/.test(k);
+function vehiculo(g,V){const k=V.k,W=V.W,L=V.L,cab=std(esCont(k)?'#f2f2f0':(COLV[k]||'#1f5fd1'),{metalness:.35,roughness:.35}),vid=std('#24364a',{metalness:.8,roughness:.15}),cro=std('#cfd5da',{metalness:.85,roughness:.25}),neg=std('#2b2b2b'),gris=std('#6e757a');
+ let DH;
+ if(k==='C2'||k==='C3'){DH=110;
+  cubo(g,neg,-215,70,W*.25-8,L+215,16,16);cubo(g,neg,-215,70,W*.75-8,L+215,16,16);       // largueros
+  cubo(g,cab,-205,75,-3,190,215,W+6);                                                     // cabina
+  cubo(g,vid,-209,190,8,6,85,W-16);cubo(g,neg,-209,110,30,6,45,W-60);                     // parabrisas y parrilla
+  cubo(g,cro,-213,62,-5,14,30,W+10);for(const z of[14,W-34])cubo(g,std('#fff7c2',{emissive:'#776a1a'}),-210,100,z,4,16,20);
+  for(const z of[-5,W+3])cubo(g,vid,-180,200,z,70,55,2);for(const z of[-24,W+18])cubo(g,neg,-200,210,z,6,40,6);
+  rueda(g,-130,W,false);const ej=k==='C2'?[L*.7]:[L*.62,L*.62+125];ej.forEach(x=>rueda(g,x,W,true));
+ }else{DH=esCont(k)?128:125;const T=-560;
+  cubo(g,neg,T,72,W*.25-8,-T+80,16,16);cubo(g,neg,T,72,W*.75-8,-T+80,16,16);
+  cubo(g,cab,T,95,20,170,110,W-40);cubo(g,cro,T-6,100,W/2-55,6,105,110);cubo(g,cro,T-8,60,-5,14,34,W+10); // capó, parrilla, bómper
+  for(const z of[22,W-42])cubo(g,std('#fff7c2',{emissive:'#776a1a'}),T-4,150,z,6,16,20);
+  cubo(g,cab,T+170,120,0,150,205,W);cubo(g,vid,T+166,235,10,6,75,W-20);for(const z of[-3,W+1])cubo(g,vid,T+200,240,z,70,55,2); // cabina
+  cubo(g,cab,T+320,120,0,125,225,W);cubo(g,cab,T+300,345,10,140,25,W-20);                                                   // dormitorio y spoiler
+  for(const z of[-24,W+18])cubo(g,neg,T+175,230,z,6,45,6);
+  for(const z of[-14,W+14])cil(g,cro,22,90,T+260,95,z,'x');for(const z of[-6,W+6])cil(g,cro,6,190,T+320,300,z);              // tanques y exostos
+  cubo(g,neg,-80,DH-14,W/2-60,120,10,120);                                                                                 // quinta rueda
+  rueda(g,T+90,W,false);rueda(g,-60,W,true);rueda(g,60,W,true);
+  cubo(g,neg,0,DH-22,W*.2,L,14,14);cubo(g,neg,0,DH-22,W*.8-14,L,14,14);cubo(g,gris,160,30,W*.2,10,DH-50,10);cubo(g,gris,160,30,W*.8-10,10,DH-50,10); // chasis y patas
+  const n=k==='C20'?2:3;for(let i=0;i<n;i++)rueda(g,L-120-i*125,W,true);
+ }
+ cubo(g,gris,0,DH-8,0,L,8,W);                                                             // piso de carga
+ // caja / contenedor: pared del fondo (z=W) y frente sólidos, lado cercano y techo transparentes
+ const pc=esCont(k)?std(COLV[k],{roughness:.6}):std('#f2f4f5',{roughness:.7}),tr=new THREE.MeshLambertMaterial({color:esCont(k)?COLV[k]:'#ffffff',transparent:true,opacity:.12,depthWrite:false});
+ cubo(g,pc,0,DH,W,L,V.H,4);cubo(g,pc,-4,DH,0,4,V.H,W);cubo(g,tr,0,DH,-4,L,V.H,4);
+ if(esCont(k))for(let x=20;x<L;x+=26)cubo(g,std(COLV[k],{roughness:.8}),x,DH+8,W+4,8,V.H-16,3);  // corrugado
+ const fr=std(esCont(k)?'#555':'#9aa0a5',{metalness:.5});for(const[z]of[[-6],[W]])for(const x of[-6,L])cubo(g,fr,x,DH,z,6,V.H,6);
+ for(const z of[-6,W])cubo(g,fr,-6,DH+V.H,z,L+12,6,6);cubo(g,fr,-6,DH+V.H,-6,6,6,W+12);cubo(g,fr,L,DH+V.H,-6,6,6,W+12);
+ const sh=new THREE.Mesh(new THREE.PlaneGeometry(L+700,W+120),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.12,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.set((L-560)/2,.5,W/2);g.add(sh);
+ return DH}
+
+function carga(g,lista,DH,dib){const nC=lista.reduce((s,b)=>s+(b.u.tipo==='pal'?b.u.n:1),0),bordes=nC<=3000,out=[];
+ lista.forEach(b=>{const p=S.P[b.u.pi]||{c:'#999',nom:'?'},m=matProd(p),gg=new THREE.Group(),y=b.y+DH;
+  if(b.u.tipo==='pal'){estibaMadera(gg,b.x,y,b.z,b.dx,b.dz);const rot=b.dx!==b.u.l,ph=b.u.ph;let q=b.u.n;
+   if(nC<=6000){for(let k=0;k<b.u.cap&&q>0;k++)for(const r of b.u.pat){if(q--<=0)break;const rx=rot?r.y:r.x,rz=rot?r.x:r.y,rw=rot?r.d:r.w,rd=rot?r.w:r.d;cubo(gg,m,b.x+rx,y+15+k*ph,b.z+rz,rw,ph,rd,bordes)}}
+   else cubo(gg,m,b.x,y+15,b.z,b.dx,b.dy-15,b.dz,true)}
+  else cubo(gg,m,b.x,y,b.z,b.dx,b.dy,b.dz,bordes);
+  g.add(gg);out.push(gg)});return out}
+
 function resize(){const w=cont.clientWidth,h=cont.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(cont);
-function encuadre(V,top){const c=new THREE.Vector3(V.L/2,V.H/2,V.W/2),d=Math.max(V.L,V.W*2.2)*1.05/Math.min(1,Math.max(.35,cam.aspect*.75));ctl.target.copy(c);
- if(top)cam.position.set(V.L/2,d*1.25,V.W/2+1);else cam.position.set(V.L*1.05,V.H*2.3,V.W+d*.85);ctl.update()}
+let caja3={x0:-600,x1:1200,y1:400,z0:0,z1:240};
+function encuadre(top){const b=caja3,c=new THREE.Vector3((b.x0+b.x1)/2,b.y1*.38,(b.z0+b.z1)/2),span=Math.max(b.x1-b.x0,(b.z1-b.z0)*1.6),d=span*.95/Math.min(1,Math.max(.32,cam.aspect*.6));
+ ctl.target.copy(c);if(top)cam.position.set(c.x,d*1.3,c.z+1);else cam.position.set(c.x-span*.32,b.y1+d*.42,b.z0-d*.82);ctl.update()}
 function dibujar(){
  esc3.remove(grupo);grupo.traverse(o=>{if(o.geometry&&o.geometry!==geo&&o.geometry!==egeo)o.geometry.dispose()});grupo=new THREE.Group();esc3.add(grupo);piezas=[];
- const V=R?R.V:VEH[S.veh||'C20'];
- // vehículo
- const fl=new THREE.Mesh(new THREE.BoxGeometry(V.L,4,V.W),new THREE.MeshLambertMaterial({color:'#3b4a3e'}));fl.position.set(V.L/2,-2,V.W/2);grupo.add(fl);
- const ed=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(V.L,V.H,V.W)),new THREE.LineBasicMaterial({color:0x7fd34a}));ed.position.set(V.L/2,V.H/2,V.W/2);grupo.add(ed);
- const cab=new THREE.Mesh(new THREE.BoxGeometry(6,V.H,V.W),new THREE.MeshLambertMaterial({color:'#39A900',transparent:true,opacity:.18}));cab.position.set(-3,V.H/2,V.W/2);grupo.add(cab);
- const lista=vista==='man'&&M?M.P:(R&&R.viajes[trip]?R.viajes[trip].P:[]);
- const nCajas=lista.reduce((s,b)=>s+(b.u.tipo==='pal'?b.u.n:1),0),bordes=nCajas<=2500;
- lista.forEach((b,i)=>{const g=new THREE.Group(),c=S.P[b.u.pi]?.c||'#999';
-  if(b.u.tipo==='pal'){const rot=b.dx!==b.u.l;// estiba girada
-   caja(g,b.x,b.y,b.z,b.dx,15,b.dz,'#9a6b3c',true);
-   const pat=b.u.pat,ph=b.u.ph;let quedan=b.u.n;
-   if(nCajas<=5000){for(let k=0;k<b.u.cap&&quedan>0;k++)for(const r of pat){if(quedan--<=0)break;
-     const rx=rot?r.y:r.x,rz=rot?r.x:r.y,rw=rot?r.d:r.w,rd=rot?r.w:r.d;caja(g,b.x+rx,b.y+15+k*ph,b.z+rz,rw,ph,rd,c,bordes)}}
-   else caja(g,b.x,b.y+15,b.z,b.dx,b.dy-15,b.dz,c,true)}
-  else caja(g,b.x,b.y,b.z,b.dx,b.dy,b.dz,c,bordes);
-  grupo.add(g);piezas.push(g)});
- $('#paso').max=piezas.length;$('#paso').value=piezas.length;$('#pasoTxt').textContent=piezas.length?`Mostrando las ${piezas.length} unidades (orden de cargue: de la cabina hacia las puertas).`:'';
- encuadre(V,false);hud(V,lista);leyenda();kpis(lista)}
+ const V=R?R.V:VEH[S.veh||'C20'];V.k=V.k||S.veh;
+ let listas;if(vista==='man'&&M)listas=[M.P];else if(R&&R.viajes.length)listas=todos?R.viajes.map(v=>v.P):[R.viajes[trip].P];else listas=[[]];
+ const gap=V.W+300;listas.forEach((lista,i)=>{const g=new THREE.Group();g.position.z=i*gap;const DH=vehiculo(g,V);const ps=carga(g,lista,DH);if(listas.length===1)piezas=ps;grupo.add(g)});
+ caja3={x0:-600,x1:V.L+20,y1:V.H+130,z0:0,z1:V.W+(listas.length-1)*gap};
+ $('#paso').disabled=listas.length>1;$('#paso').max=piezas.length;$('#paso').value=piezas.length;
+ $('#pasoTxt').textContent=listas.length>1?'Para ver paso a paso, escoge un solo viaje.':piezas.length?`Mostrando las ${piezas.length} unidades (se cargan desde la cabina hacia las puertas).`:'';
+ encuadre(false);const lista=listas.flat();hud(V,lista,listas.length);leyenda();kpis(lista,listas.length)}
 $('#paso').oninput=e=>{const n=+e.target.value;piezas.forEach((g,i)=>g.visible=i<n);$('#pasoTxt').textContent=`Unidad ${n} de ${piezas.length} cargada.`};
-function hud(V,lista){$('#hud').innerHTML=`<b>${esc(V.n)}</b><br>${vista==='man'?'Mi plan':R&&R.viajes.length>1?`Automático · viaje ${trip+1} de ${R.viajes.length}`:'Automático'} · ${lista.length} unidades<br><span style="opacity:.75">Verde translúcido = cabina · fondo abierto = puertas</span>`;
- $('#vAuto').classList.toggle('on',vista!=='man');$('#vMan').classList.toggle('on',vista==='man')}
-function leyenda(){$('#legend').innerHTML=S.P.map(p=>`<span><i style="background:${p.c}"></i>${esc(p.nom)} · parada ${p.par}</span>`).join('')+(S.modo==='pallet'?'<span><i style="background:#9a6b3c"></i>Estiba</span>':'')}
-function kpis(lista){if(!R){$('#kpis').innerHTML='';return}
- const V=R.V,vol=lista.reduce((s,b)=>s+b.dx*b.dy*b.dz,0)/(V.L*V.W*V.H)*100,kg=lista.reduce((s,b)=>s+b.u.kg,0),pp=kg/V.kg*100,piso=lista.filter(b=>b.y===0).reduce((s,b)=>s+b.dx*b.dz,0)/(V.L*V.W)*100,caj=lista.reduce((s,b)=>s+b.u.n,0);
- const k=(n,l,p)=>`<div class="kpi"><div class="n">${n}</div><div class="l">${l}</div>${p!=null?`<div class="bar"><i style="width:${Math.min(100,p)}%;background:${p>100?'var(--bad)':'var(--g)'}"></i></div>`:''}</div>`;
- $('#kpis').innerHTML=k(fmt(vol)+' %','Ocupación por volumen',vol)+k(fmt(pp)+' %','Ocupación por peso',pp)+k(fmt(piso)+' %','Piso ocupado',piso)+k(fmt(caj,0),'Cajas en este viaje',null)+k(R.viajes.length||'—','Viajes (automático)',null)}
-$('#vAuto').onclick=()=>{vista='auto';dibujar()};$('#vMan').onclick=()=>{if(!M){ir('t4');return}vista='man';dibujar()};
-$('#vCam').onclick=()=>encuadre(R?R.V:VEH[S.veh||'C20'],false);$('#vTop').onclick=()=>encuadre(R?R.V:VEH[S.veh||'C20'],true);
+function hud(V,lista,nv){$('#hud').innerHTML=`<b>${esc(V.n)}</b><br>${vista==='man'?'Mi plan':nv>1?`Automático · los ${nv} viajes`:R&&R.viajes.length>1?`Automático · viaje ${trip+1} de ${R.viajes.length}`:'Automático'} · ${lista.length} unidades<br><span style="opacity:.75">Pared cercana transparente para ver la carga</span>`;
+ $('#vAuto').classList.toggle('on',vista!=='man'&&!todos);$('#vMan').classList.toggle('on',vista==='man');$('#vTodos').classList.toggle('on',vista!=='man'&&todos)}
+function leyenda(){$('#legend').innerHTML=S.P.map(p=>`<span><i style="background:${p.c}"></i>${esc(p.nom)} · ${p.pal?'en estiba':'suelta'} · parada ${p.par}</span>`).join('')+(S.P.some(p=>p.pal)?'<span><i style="background:#a8743f"></i>Estiba de madera</span>':'')}
+function kpis(lista,nv){if(!R){$('#kpis').innerHTML='';return}
+ const V=R.V,f=nv||1,vol=lista.reduce((s,b)=>s+b.dx*b.dy*b.dz,0)/(V.L*V.W*V.H*f)*100,kg=lista.reduce((s,b)=>s+b.u.kg,0),pp=kg/(V.kg*f)*100,piso=lista.filter(b=>b.y===0).reduce((s,b)=>s+b.dx*b.dz,0)/(V.L*V.W*f)*100,caj=lista.reduce((s,b)=>s+b.u.n,0);
+ const k=(n,l,p)=>`<div class="kpi"><div class="n">${n}</div><div class="l">${l}</div>${p!=null?`<div class="bar"><i style="width:${Math.min(100,p)}%;background:${p>100?'var(--bad)':'var(--g)'}"></i></div>`:''}</div>`,pr=f>1?' (promedio)':'';
+ $('#kpis').innerHTML=k(fmt(vol)+' %','Ocupación por volumen'+pr,vol)+k(fmt(pp)+' %','Ocupación por peso'+pr,pp)+k(fmt(piso)+' %','Piso ocupado'+pr,piso)+k(fmt(caj,0),f>1?'Cajas en todos los viajes':'Cajas en este viaje',null)+k(R.viajes.length||'—','Viajes (automático)',null)}
+$('#vAuto').onclick=()=>{vista='auto';todos=false;dibujar()};$('#vMan').onclick=()=>{if(!M){ir('t4');return}vista='man';dibujar()};
+$('#vTodos').onclick=()=>{if(!R||R.viajes.length<2){$('#hud').insertAdjacentHTML('beforeend','<br><span style="color:#fbbf24">Solo hay un viaje.</span>');return}vista='auto';todos=true;dibujar()};
+$('#vCam').onclick=()=>encuadre(false);$('#vTop').onclick=()=>encuadre(true);
 (function loop(){requestAnimationFrame(loop);ctl.update();ren.render(esc3,cam)})();
 
 /* ---------------- entrega ---------------- */
 document.querySelectorAll('[data-k]').forEach(el=>{el.value=S[el.dataset.k]??'';el.addEventListener('input',()=>{S[el.dataset.k]=el.value;save()})});
 function resumenTxt(){if(!R)return'';const st=R.viajes.map(stats);
  return `Vehículo: ${R.V.n} (${fmt(R.V.L/100,2)} × ${fmt(R.V.W/100,2)} × ${fmt(R.V.H/100,2)} m, ${fmt(R.V.kg,0)} kg)
-Modo: ${S.modo==='pallet'?`paletizado en ${PAL[S.pal].n}, altura máx. ${S.hMax} m, ${S.pMax} kg por estiba, ${S.palApil?'apilables':'no apilables'}`:'cajas sueltas'}
+Estiba: ${PAL[S.pal||'IND'].n}, altura máx. ${S.hMax} m, ${S.pMax} kg por estiba, ${S.palApil?'apilables':'no apilables'}
 Productos:
-`+S.P.map((p,i)=>`  ${i+1}. ${p.nom}: ${p.l}×${p.a}×${p.h} cm, ${p.kg} kg, ${p.cant} u, parada ${p.par}${p.apil?'':', NO apilable'}${p.arr?', este lado arriba':''}`).join('\n')+
+`+S.P.map((p,i)=>`  ${i+1}. ${p.nom}: ${p.l}×${p.a}×${p.h} cm, ${p.kg} kg, ${p.cant} u, parada ${p.par}${p.pal?', en estiba':', suelta'}${p.apil?'':', NO apilable'}${p.arr?', este lado arriba':''}`).join('\n')+
  (R.info?'\nPaletizado: '+R.info.map(x=>`${S.P[x.pi].nom} ${x.porCapa}/capa × ${x.capas} capas = ${x.full} por estiba (base ${fmt(x.base)} %)`).join('; '):'')+
  `\nViajes (automático): ${R.viajes.length}${R.sobra.length?` · ${R.sobra.length} unidades sin cargar`:''}\n`+st.map((s,i)=>`  Viaje ${i+1}: ${s.n} unidades, ${s.cajas} cajas, ${fmt(s.kg,0)} kg, ${fmt(s.pv)} % volumen, ${fmt(s.pp)} % peso, ${fmt(s.piso)} % piso`).join('\n')}
 function texto(){const m=S.M;return `SIMULADOR DE CUBICAJE 3D · LogiLab SENA
