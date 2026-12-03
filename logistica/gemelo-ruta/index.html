@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemelo digital de ruta · LogiLab SENA</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--g:#39A900;--gd:#2b7a00;--dk:#14261a;--bg:#f6f8f2;--card:#fff;--ln:#d5ddd0;--mut:#5b6757;--ok:#2b7a00;--okb:#e7f5dd;--bad:#c0392b;--badb:#fbe5e1;--warn:#a86b00;--warnb:#fdf1d6;--info:#1f5fd1;--infob:#e3ecfd}
+:root[data-theme="dark"]{--dk:#e6ede2;--bg:#11150f;--card:#1a2016;--ln:#2e3628;--mut:#9da897;--okb:#1e2d15;--badb:#3a1c17;--warnb:#352b10;--infob:#172440;--ok:#7fd34a;--gd:#7fd34a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--dk:#e6ede2;--bg:#11150f;--card:#1a2016;--ln:#2e3628;--mut:#9da897;--okb:#1e2d15;--badb:#3a1c17;--warnb:#352b10;--infob:#172440;--ok:#7fd34a;--gd:#7fd34a}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--dk);line-height:1.45}
+header{background:#14261a;color:#f6f8f2;padding:14px 16px;border-left:8px solid var(--g);display:flex;gap:12px;align-items:flex-start}
+header .t{flex:1}header small{color:#7fd34a;font-weight:700}
+header h1{margin:4px 0 2px;font-size:1.35rem}header p{margin:0;color:#c9d6c4;font-size:.92rem}
+header a,header button{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:15px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+@media(max-width:700px){header{flex-direction:column-reverse}}
+.wrap{display:grid;grid-template-columns:minmax(330px,440px) 1fr;gap:12px;padding:12px;max-width:1500px;margin:0 auto}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.panel{display:flex;flex-direction:column;gap:12px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:2px}
+nav button{flex:0 0 auto;border:1px solid var(--ln);background:var(--card);color:var(--dk);padding:8px 12px;border-radius:999px;font-weight:600;cursor:pointer;font-size:.9rem}
+nav button.on{background:var(--g);border-color:var(--g);color:#0f1d12}
+nav button:disabled{opacity:.45;cursor:not-allowed}
+section.tab{display:none}section.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px}
+h2{font-size:1.15rem;margin:2px 0 8px}h3{font-size:1rem;margin:12px 0 6px}
+label{display:block;font-weight:600;margin:8px 0 3px;font-size:.9rem}
+input,select,textarea{width:100%;padding:8px;border:1px solid var(--ln);border-radius:8px;font:inherit;font-size:16px;background:var(--card);color:var(--dk)}
+input[type=checkbox]{width:auto;margin-right:8px;transform:scale(1.15)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--g);border-color:transparent}
+textarea{min-height:80px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.btn{background:var(--g);color:#0f1d12;border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:.93rem;min-height:42px;display:inline-flex;align-items:center;gap:4px;text-decoration:none}
+.btn.sec{background:transparent;color:var(--dk);border:1px solid var(--ln)}
+.btn.sm{min-height:34px;padding:5px 10px;font-size:.85rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.mut{color:var(--mut)}.small{font-size:.85rem}
+.box{border-radius:10px;padding:9px 12px;margin:8px 0;font-weight:500;font-size:.93rem}
+.ok{background:var(--okb);color:var(--ok)}.bad{background:var(--badb);color:var(--bad)}.warn{background:var(--warnb);color:var(--warn)}.info{background:var(--infob);color:var(--info)}
+.chk{display:flex;align-items:flex-start;font-weight:500;margin:7px 0;font-size:.92rem}
+.chk small{display:block;color:var(--mut)}
+.view{position:sticky;top:8px;align-self:start;display:flex;flex-direction:column;gap:10px}
+@media(max-width:900px){.view{position:static}}
+#mapa{width:100%;height:min(64vh,640px);min-height:340px;border-radius:12px;border:1px solid var(--ln);background:#cfe3ee}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px}
+.kpi{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:8px 10px}
+.kpi .n{font-size:1.2rem;font-weight:800;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:.78rem;color:var(--mut)}
+.bar{height:10px;background:var(--ln);border-radius:9px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--g);transition:width .3s}
+.evento{border:2px solid var(--warn);background:var(--warnb);border-radius:12px;padding:12px;margin:8px 0}
+.evento h3{margin:0 0 6px;color:var(--warn);font-size:1.08rem}
+.opc{display:block;width:100%;text-align:left;border:1px solid var(--ln);background:var(--card);color:var(--dk);border-radius:10px;padding:10px;margin:6px 0;cursor:pointer;font:inherit}
+.opc:hover,.opc.on{border-color:var(--g);outline:2px solid var(--g)}
+.opc b{display:block}.opc span{font-size:.85rem;color:var(--mut)}
+.log{list-style:none;padding:0;margin:6px 0;max-height:260px;overflow:auto;font-size:.88rem}
+.log li{padding:6px 8px;border-bottom:1px dashed var(--ln)}
+.log li b{color:var(--gd)}
+.ctrl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{padding:6px 7px;border-bottom:1px solid var(--ln);text-align:left}
+th{background:#14261a;color:#f6f8f2}td.n,th.n{text-align:right;white-space:nowrap}
+.truck{font-size:26px;line-height:26px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.evm{font-size:22px;line-height:22px}
+footer{text-align:center;color:var(--mut);font-size:.85rem;padding:18px}
+a{color:var(--gd)}
+</style>
+<script>try{const t=localStorage.getItem('ll_tema');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header>
+ <div class="t"><small>LOGILAB SENA · GESTIÓN LOGÍSTICA · GEMELO DIGITAL</small>
+ <h1>Gemelo digital de ruta · ¿Llega tu carga?</h1>
+ <p>Planea un despacho desde Riohacha con el flete del SICETAC, alista el vehículo y sal a la carretera. En el camino vienen bloqueos, paros, averías y retenes: cada decisión cuesta tiempo y plata.</p></div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><a href="../../">Portal</a><a href="../mis-notas/">Mis notas</a><button type="button" id="tema">Tema</button></div>
+</header>
+
+<div class="wrap">
+<div class="panel">
+ <nav id="nav">
+  <button data-t="t1" class="on">1 · Planear</button>
+  <button data-t="t2">2 · Alistar</button>
+  <button data-t="t3">3 · Viaje</button>
+  <button data-t="t4">4 · Informe</button>
+ </nav>
+
+ <section class="tab on" id="t1"><div class="card">
+  <h2>1 · Planea el despacho</h2>
+  <div class="row">
+   <label>Documento<input id="doc" data-k="doc" inputmode="numeric" autocomplete="off"></label>
+   <label>Nombre completo<input data-k="nombre" autocomplete="name"></label>
+   <label>Ficha<input data-k="ficha" inputmode="numeric"></label>
+  </div>
+  <label>Ruta<select id="ruta" data-k="ruta"></select></label>
+  <div id="rutaInfo" class="small mut"></div>
+  <div class="row">
+   <label>Vehículo<select id="veh" data-k="veh"></select></label>
+   <label>Peso de la carga (kg)<input data-k="pesoCarga" type="number" min="0" step="100"></label>
+  </div>
+  <label>Carga que transportas<input data-k="mercancia" placeholder="Ej.: 540 cajas de sal en 9 estibas"></label>
+  <h3>Datos del SICETAC</h3>
+  <p class="small">Entra al <a href="https://plc.mintransporte.gov.co/Runt/SICETAC" target="_blank" rel="noopener">SICETAC</a>, consulta tu ruta con tu configuración y copia estos dos valores. Son la base de toda tu cuenta.</p>
+  <div class="row">
+   <label>Flete del SICETAC (COP)<input data-k="flete" type="number" min="0" step="1000"></label>
+   <label>Valor hora de espera (COP/h)<input data-k="horaEsp" type="number" min="0" step="1000"></label>
+  </div>
+  <div class="btns"><button class="btn sec sm" id="practica">Usar valores de práctica (no oficiales)</button></div>
+  <div id="planInfo"></div>
+  <div class="btns"><button class="btn" data-ir="t2">Siguiente: alistar →</button></div>
+ </div></section>
+
+ <section class="tab" id="t2"><div class="card">
+  <h2>2 · Alistamiento antes de salir</h2>
+  <p class="small">Marca solo lo que de verdad revisaste o llevas. Lo que no marques te puede costar caro en la carretera.</p>
+  <div id="check"></div>
+  <div class="box info small">El alistamiento completo toma <b>1 hora</b> antes de salir. Saltarte cosas ahorra tiempo… hasta que aparece el problema.</div>
+  <div class="btns"><button class="btn sec" data-ir="t1">← Atrás</button><button class="btn" id="salir">🚚 Salir a la carretera</button></div>
+  <div id="salirMsg"></div>
+ </div></section>
+
+ <section class="tab" id="t3"><div class="card">
+  <h2>3 · En la carretera</h2>
+  <div class="ctrl">
+   <button class="btn" id="play">▶ Avanzar</button>
+   <label style="margin:0;display:flex;align-items:center;gap:6px;font-weight:500">Velocidad
+    <select id="vel" style="width:auto"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></label>
+  </div>
+  <div class="bar"><i id="prog" style="width:0"></i></div>
+  <div id="evento"></div>
+  <h3>Bitácora del viaje</h3>
+  <ul class="log" id="log"></ul>
+ </div></section>
+
+ <section class="tab" id="t4"><div class="card">
+  <h2>4 · Informe del viaje</h2>
+  <div id="informe"><p class="mut">Termina el viaje para ver tu informe.</p></div>
+  <label>Conclusión: ¿qué decisión cambiarías y por qué? ¿Alcanzó el flete del SICETAC para cubrir lo que pasó? (mínimo 3 líneas)</label>
+  <textarea data-k="concl"></textarea>
+  <div id="faltan"></div>
+  <div class="btns"><button class="btn" id="llBtn">📤 Enviar a LogiLab</button><button class="btn sec" id="otra">↻ Hacer otro viaje</button></div>
+  <div id="llRes"></div>
+  <h3>Respaldo</h3>
+  <textarea id="txt" readonly style="min-height:150px;font-family:ui-monospace,monospace;font-size:.8rem"></textarea>
+  <div class="btns" id="resp"><button class="btn sm" data-m="wa">WhatsApp</button><button class="btn sec sm" data-m="mail">Correo</button><button class="btn sec sm" data-m="copy">Copiar</button><button class="btn sec sm" data-m="file">Descargar .txt</button></div>
+  <div id="m4"></div>
+ </div></section>
+</div>
+
+<div class="view">
+ <div id="mapa" role="img" aria-label="Mapa de la ruta con el camión"></div>
+ <div class="kpis" id="kpis"></div>
+ <p class="small mut" style="margin:0">Ruta aproximada sobre el mapa. Velocidades, costos de operación, multas y penalidades son <b>valores de práctica</b> para la clase; el flete y la hora de espera salen del SICETAC que tú consultes.</p>
+</div>
+</div>
+<footer>LogiLab SENA · Gestión Logística · <b>By Carlos Barrios · Instructor</b> · <a href="../../">Portal</a></footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+{
+const WHATSAPP='',CORREO='';
+const LL_API='https://logilab-notas.cabarriosn.workers.dev';
+const ACT='RUTA',NOMBRE_ACT='Gemelo digital de ruta · despacho con imprevistos';
+const LSK='ll_gemeloruta_v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=0)=>Number(n).toLocaleString('es-CO',{maximumFractionDigits:d});
+const cop=n=>'$ '+fmt(Math.round(n));
+const hhmm=h0=>{const h=h0+5,d=Math.floor(h/24),r=h-d*24,H=Math.floor(r),M=Math.round((r-H)*60);return `Día ${d+1}, ${String(H).padStart(2,'0')}:${String(M===60?59:M).padStart(2,'0')}`};
+const dur=h=>{const H=Math.floor(h),M=Math.round((h-H)*60);return H+' h'+(M?' '+M+' min':'')};
+
+/* ---------- datos (valores de práctica) ---------- */
+const VEH={
+ C2:{n:'Camión sencillo C2',vel:55,carga:8000,op:2800,espera:60000,flKm:6500},
+ C3:{n:'Doble troque C3',vel:50,carga:17000,op:3800,espera:80000,flKm:8500},
+ S33:{n:'Tractomula 3S3',vel:45,carga:34000,op:5200,espera:110000,flKm:11000}};
+// pts: [lat,lon,nombre]; zonas: tramos (km desde-hasta) con tipo de vía
+const RUTAS={
+ MAI:{n:'Riohacha → Maicao (frontera)',km:78,pts:[[11.544,-72.907,'Riohacha'],[11.38,-72.76,'Cuestecitas (cruce)'],[11.25,-72.55,''],[11.379,-72.242,'Maicao']],desv:{n:'vía alterna por Albania',km:42},montana:false,paro:false},
+ BAQ:{n:'Riohacha → Barranquilla (Troncal del Caribe)',km:285,pts:[[11.544,-72.907,'Riohacha'],[11.43,-73.06,'Camarones'],[11.25,-73.56,'Palomino'],[11.24,-73.85,'Guachaca'],[11.24,-74.2,'Santa Marta'],[11.007,-74.247,'Ciénaga'],[10.97,-74.4,'Tasajera'],[10.99,-74.62,'Palermo'],[10.964,-74.796,'Barranquilla']],desv:{n:'desvío por Valledupar y Bosconia',km:260},montana:false,paro:true},
+ CTG:{n:'Riohacha → Cartagena',km:405,pts:[[11.544,-72.907,'Riohacha'],[11.25,-73.56,'Palomino'],[11.24,-74.2,'Santa Marta'],[11.007,-74.247,'Ciénaga'],[10.964,-74.796,'Barranquilla'],[10.75,-75.08,'Sabanalarga (cruce)'],[10.6,-75.3,'Arjona'],[10.391,-75.479,'Cartagena']],desv:{n:'vía al Mar por Puerto Colombia',km:35},montana:false,paro:true},
+ BOG:{n:'Riohacha → Bogotá (por Valledupar y Bucaramanga)',km:1060,pts:[[11.544,-72.907,'Riohacha'],[11.17,-72.62,'Cuestecitas'],[10.77,-73.0,'San Juan del Cesar'],[10.463,-73.253,'Valledupar'],[9.975,-73.89,'Bosconia'],[8.957,-73.627,'Pailitas'],[8.31,-73.62,'Aguachica'],[7.76,-73.39,'San Alberto'],[7.119,-73.122,'Bucaramanga'],[6.555,-73.134,'San Gil'],[5.93,-73.62,'Barbosa'],[5.535,-73.367,'Tunja'],[4.711,-74.072,'Bogotá']],desv:{n:'desvío por Barrancabermeja y la Ruta del Sol',km:180},montana:true,paro:true}};
+
+const CHECK=[
+ {k:'manif',t:'Manifiesto electrónico de carga y remesa',d:'Sin manifiesto, la Policía de Tránsito puede inmovilizar el vehículo.'},
+ {k:'docs',t:'SOAT, revisión técnico-mecánica y licencia de conducción vigentes',d:'Documentos del vehículo y del conductor.'},
+ {k:'peso',t:'Verifiqué que el peso de la carga no pasa la capacidad del vehículo',d:'En la báscula el sobrepeso se multa y se descarga.'},
+ {k:'rep',t:'Llanta de repuesto inflada, gato y cruceta',d:'Una pinchada sin repuesto obliga a esperar un servicio.'},
+ {k:'mec',t:'Inspección preoperacional: frenos, luces, aceite, refrigerante',d:'Reduce la probabilidad de una avería grave.'},
+ {k:'kit',t:'Kit de carretera y extintor',d:'Obligatorio. Sin él hay comparendo.'},
+ {k:'amarre',t:'Carga asegurada: estibas zunchadas, carga amarrada y lona/puertas selladas',d:'Evita daños en curvas y frenadas.'},
+ {k:'gps',t:'Ruta y puntos de descanso planeados; celular cargado',d:'Ayuda a decidir rápido si hay desvíos.'}];
+
+/* ---------- estado ---------- */
+let S={};try{S=JSON.parse(localStorage.getItem(LSK))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}};
+S.ruta=S.ruta||'BAQ';S.veh=S.veh||'C3';S.chk=S.chk||{};S.intento=S.intento||0;
+$('#ruta').innerHTML=Object.entries(RUTAS).map(([k,r])=>`<option value="${k}">${r.n} · ${r.km} km</option>`).join('');
+$('#veh').innerHTML=Object.entries(VEH).map(([k,v])=>`<option value="${k}">${v.n} (carga útil ${fmt(v.carga/1000,1)} t)</option>`).join('');
+document.querySelectorAll('[data-k]').forEach(el=>{el.value=S[el.dataset.k]??'';el.addEventListener('input',()=>{S[el.dataset.k]=el.value;save();if(['ruta','veh','pesoCarga','flete','horaEsp'].includes(el.dataset.k)){planInfo();if(!V.run)dibRuta()}})});
+if(!S.ficha){S.ficha='3229854';document.querySelector('[data-k="ficha"]').value='3229854'}
+const num=k=>parseFloat(String(S[k]??'').replace(/\./g,'').replace(',','.'))||0;
+
+function plan(){const r=RUTAS[S.ruta],v=VEH[S.veh],hc=r.km/v.vel,desc=Math.floor(hc/10)*8;return{r,v,hc,desc,prom:Math.ceil((1+hc+desc)*1.2)}}
+function planInfo(){const p=plan(),f=num('flete'),he=num('horaEsp'),pc=num('pesoCarga');
+ $('#rutaInfo').textContent=`${p.r.km} km · paradas: ${p.r.pts.filter(x=>x[2]).map(x=>x[2]).join(' → ')}`;
+ let h=`<div class="box info">Tiempo de manejo estimado: <b>${dur(p.hc)}</b>${p.desc?` + ${p.desc} h de descanso obligatorio del conductor`:''}. Sales a las 5:00 a. m. y le prometes al cliente entregar en <b>${p.prom} horas</b> (con 20 % de colchón). Cada hora de retraso después de eso cuesta <b>${cop(50000)}</b> de penalidad.</div>`;
+ if(pc>p.v.carga)h+=`<div class="box bad">Tu carga (${fmt(pc)} kg) pasa la carga útil del ${p.v.n} (${fmt(p.v.carga)} kg). Así vas a tener problemas en la báscula.</div>`;
+ if(f&&p.r.km)h+=`<div class="small mut">Flete por km: ${cop(f/p.r.km)} · costo de operación de práctica: ${cop(p.v.op)}/km.</div>`;
+ $('#planInfo').innerHTML=h}
+$('#practica').onclick=()=>{const p=plan();S.flete=String(Math.round(p.r.km*p.v.flKm/1000)*1000);S.horaEsp=String(p.v.espera);S.practica=true;
+ document.querySelector('[data-k="flete"]').value=S.flete;document.querySelector('[data-k="horaEsp"]').value=S.horaEsp;save();planInfo();
+ $('#planInfo').insertAdjacentHTML('afterbegin','<div class="box warn">Pusiste valores de práctica. No son del SICETAC: tu informe lo dirá.</div>')};
+
+/* checklist */
+$('#check').innerHTML=CHECK.map(c=>`<label class="chk"><input type="checkbox" data-c="${c.k}" ${S.chk[c.k]?'checked':''}><span>${c.t}<small>${c.d}</small></span></label>`).join('');
+$('#check').addEventListener('change',e=>{const c=e.target.dataset.c;if(c){S.chk[c]=e.target.checked;save()}});
+
+/* ---------- azar con semilla (el instructor puede repetir el viaje) ---------- */
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+
+/* ---------- catálogo de eventos ---------- */
+function eventos(rnd,p,ck){const r=p.r,v=p.v,L=[],pos=(a,b)=>Math.round(r.km*(a+(b-a)*rnd())),entre=(a,b)=>a+(b-a)*rnd();
+ const opDesv=()=>({t:`Tomar el ${r.desv.n}`,d:`+${r.desv.km} km de recorrido, menos espera`,f:()=>({km:r.desv.km,h:r.desv.km/v.vel+1,cop:r.desv.km*v.op+90000,txt:`desvío de ${r.desv.km} km (combustible, desgaste y peajes extra)`})});
+ // 1. bloqueo (siempre)
+ L.push({km:pos(.25,.55),ic:'⛔',t:'Bloqueo de la vía',d:'Una protesta comunitaria cerró la vía. La Policía calcula que puede durar entre 6 y 30 horas.',
+  o:[{t:'Esperar en la fila hasta que abran',d:'No gastas más combustible, pero no sabes cuánto tiempo pierdes',f:()=>{const h=Math.round(entre(6,30));return{h,cop:h*num('horaEsp'),espera:h,txt:`${h} h de espera`}}},
+     opDesv(),
+     {t:'Regresar a la base y reprogramar para mañana',d:'Pierdes el día y el recorrido hecho',f:()=>({h:24,cop:2*V.km*v.op,txt:'regreso a la base y salida al día siguiente',volver:true})}]});
+ // 2. avería
+ if(rnd()<(ck.mec?.35:.8)){const grave=rnd()<(ck.mec?.3:.65);
+  if(!grave)L.push({km:pos(.1,.9),ic:'🛞',t:'Llanta pinchada',d:ck.rep?'Se pinchó una llanta trasera. Llevas repuesto revisado.':'Se pinchó una llanta trasera y NO llevas repuesto en buen estado.',
+   o:ck.rep?[{t:'Cambiarla con el repuesto',d:'1 hora de trabajo del conductor',f:()=>({h:1,cop:0,txt:'cambio con repuesto'})},{t:'Llamar a un montallantas',d:'Más lento y se paga el servicio',f:()=>({h:3,cop:250000,txt:'servicio de montallantas'})}]
+    :[{t:'Llamar a un montallantas',d:'Te toca esperar que llegue',f:()=>{const h=Math.round(entre(3,6));return{h,cop:450000,txt:`${h} h esperando montallantas y llanta nueva`}}},{t:'Seguir despacio hasta el pueblo más cercano',d:'Puedes dañar el rin y la carga',f:()=>rnd()<.5?{h:2,cop:900000,txt:'se dañó el rin: rin y llanta nuevos'}:{h:2,cop:300000,txt:'llegó al pueblo y reparó la llanta'}}]});
+  else L.push({km:pos(.15,.85),ic:'🔧',t:'Avería grave: el motor se recalienta',d:'El conductor detiene el vehículo. El mecánico dice que es la bomba de agua.',
+   o:[{t:'Grúa y taller en la ciudad más cercana',d:'Seguro pero lento y costoso',f:()=>{const h=Math.round(entre(10,20));return{h,cop:Math.round(entre(1.5,3)*1e6),txt:`grúa y taller (${h} h)`}}},
+      {t:'Contratar otro vehículo y transbordar la carga',d:'Pagas parte de otro flete y el cargue/descargue',f:()=>({h:6,cop:Math.round(num('flete')*.45)+300000,txt:'transbordo a otro vehículo (45 % de otro flete + cargue)'})},
+      {t:'Reparación en la vía con un mecánico local',d:'Más barato, pero puede volver a fallar',f:()=>rnd()<.35?{h:14,cop:1400000,txt:'la reparación no aguantó: volvió a fallar y tocó grúa'}:{h:5,cop:600000,txt:'reparación en vía que sí funcionó'}}]})}
+ // 3. retén / báscula
+ {const pc=num('pesoCarga'),sobre=pc>v.carga,faltan=!ck.manif||!ck.docs||!ck.kit;
+  L.push({km:pos(.3,.8),ic:'👮',t:'Retén y báscula',d:`La Policía de Tránsito y la báscula revisan documentos y peso.${sobre?` Tu carga pesa ${fmt(pc)} kg y el vehículo carga ${fmt(v.carga)} kg.`:''}`,auto:true,
+   f:()=>{let h=.5,c=0,t=[];if(sobre){h+=6;c+=1500000;t.push('sobrepeso: multa y descargue del excedente')}
+    if(!ck.manif){h+=12;c+=1000000;t.push('sin manifiesto: inmovilización')}else if(!ck.docs){h+=8;c+=1000000;t.push('documentos vencidos: comparendo e inmovilización')}
+    if(!ck.kit){c+=470000;t.push('sin kit de carretera: comparendo')}
+    return{h,cop:c,txt:t.length?t.join('; '):'todo en regla, siguió en 30 min'}}})}
+ // 4. paro nacional (rutas largas)
+ if(r.paro&&rnd()<(r.km>500?.7:.35))L.push({km:pos(.05,.4),ic:'🚧',t:'Paro camionero',d:'Hay concentraciones de camioneros en la vía. Se anuncia que puede durar varios días.',
+  o:[{t:'Esperar en un parqueadero seguro',d:'Pagas parqueadero y horas de espera',f:()=>{const h=Math.round(entre(24,60));return{h,cop:h*num('horaEsp')+Math.ceil(h/24)*60000,espera:h,txt:`${h} h en parqueadero seguro`}}},
+     {t:'Seguir en caravana con escolta de la Policía',d:'Más rápido, pero hay riesgo de daños',f:()=>rnd()<.25?{h:8,cop:1800000,txt:'caravana: le rompieron el parabrisas y una luz'}:{h:6,cop:0,txt:'caravana sin novedad'}},
+     {t:'Devolver la carga y cancelar el despacho',d:'El cliente busca otro transportador',f:()=>({h:4,cop:num('flete')*.5,txt:'despacho cancelado: se pierde la mitad del flete',fin:true})}]});
+ // 5. derrumbe o lluvia
+ if(r.montana&&rnd()<.75)L.push({km:pos(.7,.95),ic:'⛰️',t:'Derrumbe en la vía',d:'Un derrumbe tapó un carril. La maquinaria está trabajando.',
+  o:[{t:'Esperar que despejen',d:'Paso a un carril con turnos',f:()=>{const h=Math.round(entre(6,16));return{h,cop:h*num('horaEsp'),espera:h,txt:`${h} h esperando la remoción`}}},opDesv()]});
+ else if(rnd()<.6)L.push({km:pos(.2,.9),ic:'🌧️',t:'Aguacero fuerte',d:'Llueve muy fuerte y la visibilidad es mala.',
+  o:[{t:'Seguir con precaución, a menos velocidad',d:'Más lento y algo de riesgo',f:()=>rnd()<(ck.amarre?.1:.4)?{h:2,cop:800000,txt:ck.amarre?'frenada brusca: daño menor de carga':'la carga no iba bien amarrada: se cayó y se averió parte'}:{h:1.5,cop:0,txt:'siguió despacio sin novedad'}},
+     {t:'Detenerse en una estación hasta que escampe',d:'Pierdes un par de horas, cero riesgo',f:()=>({h:2.5,cop:0,txt:'esperó a que escampara'})}]});
+ return L.sort((a,b)=>a.km-b.km)}
+
+/* ---------- mapa ---------- */
+const map=L.map('mapa',{zoomControl:true,attributionControl:true}).setView([8.5,-74],6);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,attribution:'© OpenStreetMap'}).addTo(map);
+let capa=L.layerGroup().addTo(map),truck=null,lineaHecha=null,cum=[];
+const hav=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+function punto(km){const r=RUTAS[S.ruta],f=Math.max(0,Math.min(1,km/r.km)),tot=cum[cum.length-1],d=f*tot;
+ for(let i=1;i<cum.length;i++)if(d<=cum[i]){const t=(d-cum[i-1])/(cum[i]-cum[i-1]||1),a=r.pts[i-1],b=r.pts[i];return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
+ return r.pts[r.pts.length-1].slice(0,2)}
+function dibRuta(){capa.clearLayers();const r=RUTAS[S.ruta];cum=[0];for(let i=1;i<r.pts.length;i++)cum.push(cum[i-1]+hav(r.pts[i-1],r.pts[i]));
+ const ll=r.pts.map(p=>[p[0],p[1]]);L.polyline(ll,{color:'#14261a',weight:7,opacity:.5}).addTo(capa);L.polyline(ll,{color:'#7fd34a',weight:4,dashArray:'8 6'}).addTo(capa);
+ lineaHecha=L.polyline([ll[0]],{color:'#39A900',weight:6}).addTo(capa);
+ r.pts.forEach((p,i)=>{if(p[2])L.circleMarker([p[0],p[1]],{radius:i==0||i==r.pts.length-1?8:5,color:'#14261a',fillColor:i==r.pts.length-1?'#c0392b':'#fff',fillOpacity:1,weight:2}).bindTooltip(p[2],{permanent:i==0||i==r.pts.length-1,direction:'top'}).addTo(capa)});
+ truck=L.marker(ll[0],{icon:L.divIcon({className:'',html:'<div class="truck">🚚</div>',iconSize:[30,30],iconAnchor:[15,15]}),zIndexOffset:1000}).addTo(capa);
+ map.fitBounds(L.latLngBounds(ll).pad(.25))}
+
+/* ---------- simulación ---------- */
+let V={run:false};
+function nuevoViaje(){const p=plan(),ck={...S.chk},seed=hash((S.doc||'anon')+'|'+S.ruta+'|'+S.veh+'|'+S.intento),rnd=rng(seed);
+ const alist=Object.values(ck).filter(Boolean).length?1:0;
+ V={run:false,p,ck,seed,rnd,km:0,t:alist,manejo:0,ev:eventos(rnd,p,ck),i:0,log:[],extra:0,espera:0,kmExtra:0,dec:[],fin:false,cancel:false,pend:null};
+ S.intento++;save();$('#log').innerHTML='';
+ log(`Sale de ${p.r.pts[0][2]} con ${p.v.n}${alist?' después de 1 h de alistamiento':' sin alistamiento'}. Promesa de entrega: ${p.prom} h.`);
+ dibRuta();kpis()}
+function log(t){V.log.push({t:V.t,txt:t});$('#log').insertAdjacentHTML('afterbegin',`<li><b>${hhmm(V.t)}</b> · ${esc(t)}</li>`)}
+let last=0;
+function tick(ts){if(!V.run){last=0;return}const dt=last?Math.min(.1,(ts-last)/1000):0;last=ts;
+ const p=V.p,rate=+$('#vel').value*1.2,dh=dt*rate,ev=V.ev[V.i];
+ // descanso del conductor
+ if(V.manejo>=10){V.t+=8;V.manejo=0;log('Descanso obligatorio del conductor: 8 h.');}
+ let km=V.km+p.v.vel*dh;
+ if(ev&&km>=ev.km){km=ev.km;V.t+=(ev.km-V.km)/p.v.vel;V.manejo+=(ev.km-V.km)/p.v.vel;V.km=km;mover();evento(ev);return}
+ if(km>=p.r.km){V.t+=(p.r.km-V.km)/p.v.vel;V.km=p.r.km;mover();terminar();return}
+ V.t+=dh;V.manejo+=dh;V.km=km;mover();requestAnimationFrame(tick)}
+function mover(){const ll=punto(V.km);truck.setLatLng(ll);const r=RUTAS[S.ruta],pts=[];for(let k=0;k<=V.km;k+=r.km/120)pts.push(punto(k));pts.push(ll);lineaHecha.setLatLngs(pts);
+ $('#prog').style.width=(V.km/r.km*100)+'%';kpis()}
+function play(){if(V.fin)return;if(V.pend){$('#evento').scrollIntoView({behavior:'smooth',block:'center'});return}
+ V.run=!V.run;$('#play').textContent=V.run?'⏸ Pausar':'▶ Avanzar';if(V.run)requestAnimationFrame(tick)}
+$('#play').onclick=play;
+function pausa(){V.run=false;$('#play').textContent='▶ Avanzar'}
+
+function evento(ev){pausa();V.pend=ev;const ll=punto(ev.km);L.marker(ll,{icon:L.divIcon({className:'',html:`<div class="evm">${ev.ic}</div>`,iconSize:[24,24],iconAnchor:[12,12]})}).bindTooltip(ev.t).addTo(capa);
+ if(ev.auto){const r=ev.f();aplicar(ev,null,r,'(control obligatorio)');return}
+ $('#evento').innerHTML=`<div class="evento"><h3>${ev.ic} ${esc(ev.t)} · km ${ev.km}</h3><p style="margin:0 0 6px">${esc(ev.d)}</p>
+  ${ev.o.map((o,i)=>`<button class="opc" data-o="${i}"><b>${esc(o.t)}</b><span>${esc(o.d)}</span></button>`).join('')}
+  <label>¿Por qué escoges esa opción?<textarea id="porque" style="min-height:60px" placeholder="Piensa en tiempo, costo, riesgo y en el cliente"></textarea></label>
+  <div class="btns"><button class="btn" id="decidir" disabled>Decidir</button></div><div id="evErr"></div></div>`;
+ let sel=null;$('#evento').querySelectorAll('.opc').forEach(b=>b.onclick=()=>{sel=+b.dataset.o;$('#evento').querySelectorAll('.opc').forEach(x=>x.classList.toggle('on',x===b));$('#decidir').disabled=false});
+ $('#decidir').onclick=()=>{const pq=$('#porque').value.trim();if(pq.length<15){$('#evErr').innerHTML='<div class="box warn">Explica tu decisión (mínimo 15 caracteres).</div>';return}
+  const o=ev.o[sel];aplicar(ev,o,o.f(),pq)};
+ ir('t3');$('#evento').scrollIntoView({behavior:'smooth',block:'center'});map.panTo(ll)}
+function aplicar(ev,o,r,pq){V.t+=r.h;if(r.h>=8)V.manejo=0;V.extra+=r.cop||0;V.espera+=r.espera||0;V.kmExtra+=r.km||0;
+ V.dec.push({km:ev.km,ev:ev.t,op:o?o.t:'—',txt:r.txt,h:r.h,cop:r.cop||0,pq});
+ log(`${ev.ic} ${ev.t}: ${o?o.t.toLowerCase()+' → ':''}${r.txt}. +${dur(r.h)}${r.cop?', '+cop(r.cop):''}.`);
+ $('#evento').innerHTML=`<div class="box ${r.cop>1e6||r.h>12?'bad':r.cop||r.h>2?'warn':'ok'}">${ev.ic} ${esc(r.txt)}: <b>+${dur(r.h)}</b>${r.cop?` y <b>${cop(r.cop)}</b>`:''}.</div>`;
+ V.pend=null;V.i++;kpis();
+ if(r.fin){V.cancel=true;terminar();return}
+ if(r.volver){log('Vuelve a salir al día siguiente desde la base.');V.km=0;V.manejo=0;V.ev=V.ev.filter((e,j)=>j>=V.i).map(e=>({...e}));V.i=0;mover()}
+ setTimeout(()=>{if(!V.fin)play()},700)}
+
+function costos(){const p=V.p,f=num('flete'),kmT=p.r.km+V.kmExtra,base=p.r.km*p.v.op,horas=V.t,retraso=Math.max(0,horas-p.prom),pen=V.cancel?0:retraso*50000;
+ return{f,base,extra:V.extra,pen,retraso,horas,total:base+V.extra+pen,util:f-(base+V.extra+pen),kmT}}
+function kpis(){if(!V.p){$('#kpis').innerHTML='';return}const c=costos(),k=(n,l,cls)=>`<div class="kpi"><div class="n" ${cls?`style="color:var(--${cls})"`:''}>${n}</div><div class="l">${l}</div></div>`;
+ $('#kpis').innerHTML=k(fmt(V.km)+' / '+fmt(V.p.r.km),'km recorridos')+k(hhmm(V.t),'Reloj del viaje')+k(dur(V.t),'Tiempo total')+k(c.retraso>0?'+'+dur(c.retraso):'A tiempo','Contra la promesa ('+V.p.prom+' h)',c.retraso>0?'bad':'ok')+k(cop(V.extra),'Sobrecostos',V.extra>0?'warn':'')+k(cop(c.util),'Utilidad estimada',c.util<0?'bad':'ok')}
+
+function terminar(){pausa();V.fin=true;const c=costos(),p=V.p;
+ log(V.cancel?'Despacho cancelado.':`Llega a ${p.r.pts[p.r.pts.length-1][2]}. Viaje terminado.`);
+ S.ult={ruta:p.r.n,veh:p.v.n,seed:V.seed,intento:S.intento,horas:c.horas,prom:p.prom,retraso:c.retraso,f:c.f,base:c.base,extra:c.extra,pen:c.pen,util:c.util,cancel:V.cancel,kmT:c.kmT,dec:V.dec,chk:CHECK.filter(x=>V.ck[x.k]).map(x=>x.t),nochk:CHECK.filter(x=>!V.ck[x.k]).map(x=>x.t),practica:!!S.practica};save();
+ informe();setTimeout(()=>ir('t4'),900)}
+function informe(){const u=S.ult;if(!u){return}
+ $('#informe').innerHTML=`<div class="box ${u.cancel?'bad':u.retraso>0?'warn':'ok'}">${u.cancel?'El despacho se canceló.':u.retraso>0?`La carga llegó con <b>${dur(u.retraso)}</b> de retraso.`:'¡La carga llegó a tiempo!'} Tiempo total: <b>${dur(u.horas)}</b> (promesa: ${u.prom} h).</div>
+ <div class="scroll"><table>
+  <tr><th>Concepto</th><th class="n">Valor</th></tr>
+  <tr><td>Flete del SICETAC${u.practica?' (valor de práctica)':''}</td><td class="n">${cop(u.f)}</td></tr>
+  <tr><td>Costo de operación base (${fmt(RUTAS[S.ruta]?.km||0)} km)</td><td class="n">− ${cop(u.base)}</td></tr>
+  <tr><td>Sobrecostos por imprevistos</td><td class="n">− ${cop(u.extra)}</td></tr>
+  <tr><td>Penalidad por retraso</td><td class="n">− ${cop(u.pen)}</td></tr>
+  <tr><td><b>Utilidad del viaje</b></td><td class="n"><b style="color:var(--${u.util<0?'bad':'ok'})">${cop(u.util)}</b></td></tr></table></div>
+ <h3>Tus decisiones</h3><div class="scroll"><table><tr><th>Km</th><th>Evento</th><th>Decisión</th><th class="n">Tiempo</th><th class="n">Costo</th></tr>
+ ${u.dec.map(d=>`<tr><td>${d.km}</td><td>${esc(d.ev)}</td><td>${esc(d.op)}<div class="small mut">${esc(d.txt)}</div></td><td class="n">${dur(d.h)}</td><td class="n">${cop(d.cop)}</td></tr>`).join('')}</table></div>
+ ${u.nochk.length?`<div class="box warn small">No alistaste: ${u.nochk.map(esc).join('; ')}.</div>`:''}
+ <p class="small mut">Código del viaje: ${u.seed}-${u.intento} (con este código el instructor puede revisar tu viaje).</p>`}
+
+/* ---------- navegación y entrega ---------- */
+function ir(id){document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));if(id==='t4')entrega()}
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t==='t3'&&!V.p){$('#salirMsg').innerHTML='<div class="box warn">Primero sal a la carretera desde el paso 2.</div>';ir('t2');return}ir(b.dataset.t)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b)ir(b.dataset.ir)});
+$('#salir').onclick=()=>{const f=[];if(!S.doc)f.push('documento');if((S.nombre||'').trim().length<3)f.push('nombre');if(!num('flete'))f.push('flete del SICETAC');if(!num('horaEsp'))f.push('valor hora de espera');if(!num('pesoCarga'))f.push('peso de la carga');
+ if(f.length){$('#salirMsg').innerHTML=`<div class="box warn">Completa en el paso 1: ${f.join(', ')}.</div>`;return}
+ $('#salirMsg').innerHTML='';nuevoViaje();ir('t3');play()};
+$('#otra').onclick=()=>{if(!confirm('¿Hacer otro viaje? El informe actual se reemplaza cuando termines el nuevo.'))return;V={run:false};$('#evento').innerHTML='';ir('t1')};
+function texto(){const u=S.ult;return `GEMELO DIGITAL DE RUTA · LogiLab SENA
+Aprendiz: ${S.nombre||''} · Documento: ${S.doc||''} · Ficha: ${S.ficha||''}
+`+(u?`Ruta: ${u.ruta} · Vehículo: ${u.veh} · Carga: ${S.mercancia||''} (${S.pesoCarga||'?'} kg)
+Código del viaje: ${u.seed}-${u.intento}
+Flete SICETAC${u.practica?' (VALOR DE PRÁCTICA)':''}: ${cop(u.f)} · Hora de espera: ${cop(num('horaEsp'))}
+Tiempo total: ${dur(u.horas)} · Promesa: ${u.prom} h · Retraso: ${dur(u.retraso)}${u.cancel?' · DESPACHO CANCELADO':''}
+Operación base: ${cop(u.base)} · Sobrecostos: ${cop(u.extra)} · Penalidad: ${cop(u.pen)} · UTILIDAD: ${cop(u.util)}
+Alistamiento hecho: ${u.chk.join('; ')||'ninguno'}
+No alistó: ${u.nochk.join('; ')||'nada'}
+
+DECISIONES:
+`+u.dec.map(d=>`- km ${d.km} · ${d.ev}: ${d.op} → ${d.txt} (+${dur(d.h)}, ${cop(d.cop)})\n  Por qué: ${d.pq}`).join('\n'):'(sin viaje terminado)')+`
+
+CONCLUSIÓN: ${S.concl||''}`}
+function puntaje(){const u=S.ult;if(!u)return 0;let p=40;if(u.dec.every(d=>(d.pq||'').length>=15))p+=20;if((S.concl||'').length>=80)p+=20;if(!u.practica)p+=20;return p}
+function entrega(){$('#txt').value=texto();informe();const f=[];if(!S.ult)f.push('terminar el viaje');if((S.concl||'').length<80)f.push('conclusión (mínimo 3 líneas)');if(S.ult&&S.ult.practica)f.push('ojo: usaste valores de práctica, no del SICETAC');
+ $('#faltan').innerHTML=f.length?`<div class="box warn">Te falta: ${f.join(', ')}.</div>`:'<div class="box ok">Todo listo para enviar.</div>'}
+$('#llBtn').onclick=async()=>{const b=$('#llBtn'),out=$('#llRes'),doc=String(S.doc||'').replace(/\D/g,''),fic=String(S.ficha||'').replace(/\D/g,'');
+ if(!doc||!fic||(S.nombre||'').trim().length<3){out.innerHTML='<div class="box warn">Escribe documento, nombre y ficha en el paso 1.</div>';return}
+ if(!S.ult){out.innerHTML='<div class="box warn">Primero termina el viaje.</div>';return}
+ b.disabled=true;b.textContent='Enviando…';const t=texto();
+ try{const r=await fetch(LL_API+'/api/entregar',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({documento:doc,nombre:S.nombre,nombre_actividad:NOMBRE_ACT,actividad:'GL'+fic+'-'+ACT,contenido:{actividad:NOMBRE_ACT,reporte:t.split('\n')},puntaje:puntaje()})});
+  const j=await r.json().catch(()=>({ok:false,error:'Sin respuesta del servidor'}));
+  out.innerHTML=j.ok?`<div class="box ok">✔ Recibido, ${esc(j.nombre)}. Recibo <b>${esc(j.recibo)}</b>. Mira tu calificación en <a href="../mis-notas/">Mis notas</a>.</div>`:`<div class="box bad">${esc(j.error||'Error')}. Usa el respaldo de abajo.</div>`}
+ catch(x){out.innerHTML='<div class="box bad">Sin conexión con LogiLab. Usa el respaldo de abajo.</div>'}
+ finally{b.disabled=false;b.textContent='📤 Enviar a LogiLab'}};
+$('#resp').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const t=texto(),m=b.dataset.m;
+ if(m==='wa')window.open('https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(t),'_blank');
+ if(m==='mail')location.href='mailto:'+CORREO+'?subject='+encodeURIComponent('Gemelo de ruta · '+(S.nombre||''))+'&body='+encodeURIComponent(t);
+ if(m==='copy'){try{await navigator.clipboard.writeText(t)}catch(x){$('#txt').select();document.execCommand('copy')}$('#m4').innerHTML='<div class="box ok">Copiado.</div>'}
+ if(m==='file'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain;charset=utf-8'}));a.download='Ruta_'+(S.nombre||'aprendiz').replace(/\s+/g,'_')+'.txt';a.click();$('#m4').innerHTML='<div class="box ok">Archivo descargado.</div>'}};
+$('#tema').onclick=()=>{const r=document.documentElement,o=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=o?'light':'dark';try{localStorage.setItem('ll_tema',r.dataset.theme)}catch(x){}};
+try{const Rc=JSON.parse(localStorage.getItem('ll_recibos')||'{}'),d=Object.keys(Rc);if(!S.doc&&d.length===1){S.doc=d[0];$('#doc').value=d[0]}}catch(x){}
+save();planInfo();dibRuta();if(S.ult)informe();
+window.__g={get V(){return V},S,nuevoViaje,play};
+}
+</script>
+</body>
+</html>

@@ -162,7 +162,7 @@ a{color:var(--gd)}
 
 <div class="view">
  <div id="v3d"><div class="hud" id="hud">Arma tu carga y presiona <b>Acomodar automático</b>.</div>
-  <div class="vbar"><button id="vAuto" class="on">Automático</button><button id="vMan">Mi plan</button><button id="vTodos">🚚 Todos los viajes</button><button id="vCam">↺ Vista</button><button id="vTop">⬒ Planta</button></div></div>
+  <div class="vbar"><button id="vAuto" class="on">Automático</button><button id="vMan">Mi plan</button><button id="vTodos">🚚 Todos los viajes</button><button id="vPal">📦 Ver estibas</button><button id="vCam">↺ Vista</button><button id="vTop">⬒ Planta</button></div></div>
  <div class="kpis" id="kpis"></div>
  <div class="legend" id="legend"></div>
  <p class="small mut" style="margin:0">Arrastra para girar, rueda o pellizco para acercar. Medidas internas típicas; cambian según fabricante y carrocería. El acomodo automático es heurístico: acomoda bien, pero no siempre encuentra el máximo posible. ¡Intenta ganarle con tu plan!</p>
@@ -450,6 +450,14 @@ function encuadre(top){const b=caja3,c=new THREE.Vector3((b.x0+b.x1)/2,b.y1*.38,
 function dibujar(){
  esc3.remove(grupo);grupo.traverse(o=>{if(o.geometry&&o.geometry!==geo&&o.geometry!==egeo)o.geometry.dispose()});grupo=new THREE.Group();esc3.add(grupo);piezas=[];
  const V=R?R.V:VEH[S.veh||'C20'];V.k=V.k||S.veh;
+ if(vista==='pal'){const us=[];(R&&R.info||[]).forEach(x=>{const u=R.U.filter(u=>u.tipo==='pal'&&u.pi===x.pi).sort((a,b)=>b.n-a.n)[0];if(u)us.push(u)});
+  let x=0;const lista=us.map(u=>{const b={x,y:0,z:0,dx:u.l,dz:u.a,dy:u.h,u};x+=u.l+70;return b});carga(grupo,lista,0);
+  const sh=new THREE.Mesh(new THREE.PlaneGeometry(Math.max(x,200)+200,260),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.1,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.set(x/2-35,.5,50);grupo.add(sh);
+  caja3={x0:-60,x1:Math.max(x-70,120)+60,y1:Math.max(150,...us.map(u=>u.h))*1.1,z0:-40,z1:140};$('#paso').disabled=true;
+  $('#pasoTxt').textContent='';encuadre(false);
+  $('#hud').innerHTML=us.length?`<b>Estibas armadas</b><br>${us.map(u=>{const i=R.info.find(z=>z.pi===u.pi);return `${esc(S.P[u.pi].nom)}: ${i.porCapa}/capa × ${i.capas} capas = ${i.full} cajas · ${fmt(u.h/100,2)} m · ${fmt(u.kg,0)} kg`}).join('<br>')}`:'<b>No hay productos paletizados.</b><br>Marca "Va en estiba" en el paso 1 y acomoda de nuevo.';
+  ['vAuto','vMan','vTodos'].forEach(id=>$('#'+id).classList.remove('on'));$('#vPal').classList.add('on');leyenda();return}
+ $('#vPal').classList.remove('on');
  let listas;if(vista==='man'&&M)listas=[M.P];else if(R&&R.viajes.length)listas=todos?R.viajes.map(v=>v.P):[R.viajes[trip].P];else listas=[[]];
  const gap=V.W+300;listas.forEach((lista,i)=>{const g=new THREE.Group();g.position.z=i*gap;const DH=vehiculo(g,V);const ps=carga(g,lista,DH);if(listas.length===1)piezas=ps;grupo.add(g)});
  caja3={x0:-600,x1:V.L+20,y1:V.H+130,z0:0,z1:V.W+(listas.length-1)*gap};
@@ -466,6 +474,7 @@ function kpis(lista,nv){if(!R){$('#kpis').innerHTML='';return}
  $('#kpis').innerHTML=k(fmt(vol)+' %','Ocupación por volumen'+pr,vol)+k(fmt(pp)+' %','Ocupación por peso'+pr,pp)+k(fmt(piso)+' %','Piso ocupado'+pr,piso)+k(fmt(caj,0),f>1?'Cajas en todos los viajes':'Cajas en este viaje',null)+k(R.viajes.length||'—','Viajes (automático)',null)}
 $('#vAuto').onclick=()=>{vista='auto';todos=false;dibujar()};$('#vMan').onclick=()=>{if(!M){ir('t4');return}vista='man';dibujar()};
 $('#vTodos').onclick=()=>{if(!R||R.viajes.length<2){$('#hud').insertAdjacentHTML('beforeend','<br><span style="color:#fbbf24">Solo hay un viaje.</span>');return}vista='auto';todos=true;dibujar()};
+$('#vPal').onclick=()=>{if(!R){$('#hud').innerHTML='Primero presiona <b>Acomodar automático</b>.';return}vista='pal';dibujar()};
 $('#vCam').onclick=()=>encuadre(false);$('#vTop').onclick=()=>encuadre(true);
 (function loop(){requestAnimationFrame(loop);ctl.update();ren.render(esc3,cam)})();
 
