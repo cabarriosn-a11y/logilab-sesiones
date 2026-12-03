@@ -261,7 +261,7 @@ const REV={
 4(){const r=[];r.push(!S.g_cod||!/^\d+-\d+$/.test(S.g_cod.trim())?['bad','Copia el código del viaje tal como sale en el informe del gemelo (números-número).']:['ok','Código del viaje registrado.']);
  r.push(num('g_h')==null?['bad','Escribe el tiempo total.']:['ok',`Tiempo total: ${fmt(num('g_h'))} h.`]);
  r.push(num('g_ret')==null||num('g_sc')==null||num('g_ut')==null?['bad','Completa retraso, sobrecostos y utilidad.']:['ok',`Retraso ${fmt(num('g_ret'))} h · sobrecostos ${cop(num('g_sc'))} · utilidad ${cop(num('g_ut'))}.`]);
- const seg=(S.g_itin||'').split(/→|->|>|–|—| - |,/).map(x=>x.trim()).filter(Boolean),it=seg.length;r.push(it<4?['bad','Escribe tu itinerario completo: mínimo 3 tramos (4 ciudades) y que termine en Riohacha.']:!/^riohacha/i.test(seg[seg.length-1]||'')?['warn','Tu itinerario debe terminar en Riohacha (la base).']:['ok',`Itinerario de ${it-1} tramos.`]);
+ const seg=(S.g_itin||'').split(/→|->|>|–|—|-|,/).map(x=>x.trim().replace(/^\d+[.)]\s*/,'')).filter(Boolean),it=seg.length;r.push(it<4?['bad','Escribe tu itinerario completo: mínimo 3 tramos (4 ciudades) y que termine en Riohacha.']:!/^riohacha/i.test(seg[seg.length-1]||'')?['warn','Tu itinerario debe terminar en Riohacha (la base).']:['ok',`Itinerario de ${it-1} tramos.`]);
  r.push(num('g_ing')==null||num('g_kmv')==null?['bad','Completa los ingresos por fletes y el % de km en vacío.']:num('g_kmv')>40?['warn',`${fmt(num('g_kmv'))} % en vacío es mucho: ¿había una carga de retorno que te sirviera?`]:['ok',`Ingresos ${cop(num('g_ing'))} · ${fmt(num('g_kmv'))} % en vacío.`]);
  r.push((S.g_exp||'').trim().length<40?['bad','Explica el imprevisto más costoso y qué harías distinto (mínimo 40 caracteres).']:['ok','Reflexión escrita.']);
  return r}};
