@@ -227,7 +227,7 @@ const save=()=>{try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}};
 S.ruta=DEST1[S.ruta]?S.ruta:'BAQ';S.veh=S.veh||'C3';S.chk=S.chk||{};S.intento=S.intento||0;S.tr=Array.isArray(S.tr)?S.tr:[];
 $('#ruta').innerHTML=Object.keys(DEST1).map(k=>`<option value="${k}">Riohacha → ${N[k][2]} · ${ruta('RIO',k).km} km</option>`).join('');
 $('#veh').innerHTML=Object.entries(VEH).map(([k,v])=>`<option value="${k}">${v.n} (carga útil ${fmt(v.carga/1000,1)} t)</option>`).join('');
-document.querySelectorAll('[data-k]').forEach(el=>{el.value=S[el.dataset.k]??'';el.addEventListener('input',()=>{S[el.dataset.k]=el.value;save();if(['ruta','veh'].includes(el.dataset.k)){encadenar();pintarTramos()}planInfo();if(!V.run)dibRutas()})});
+document.querySelectorAll('[data-k]').forEach(el=>{el.value=S[el.dataset.k]??'';el.addEventListener('input',()=>{S[el.dataset.k]=el.value;if(['flete','horaEsp'].includes(el.dataset.k))S.practica=false;save();if(['ruta','veh'].includes(el.dataset.k)){encadenar();pintarTramos()}planInfo();if(!V.run)dibRutas()})});
 if(!S.ficha){S.ficha='3229854';document.querySelector('[data-k="ficha"]').value='3229854'}
 const num=k=>parseFloat(String(S[k]??'').replace(/\./g,'').replace(',','.'))||0;
 const numv=v=>parseFloat(String(v??'').replace(/\./g,'').replace(',','.'))||0;
@@ -249,7 +249,7 @@ function pintarTramos(){encadenar();const v=VEH[S.veh];let o=S.ruta;
   const of2=sel!==''&&sel!=='v'?of[+sel]:null;o=of2?of2.d:(sel==='v'?(t.d||'RIO'):o);return html}).join('');}
 $('#tramos').addEventListener('change',e=>{const el=e.target,i=el.dataset.tr;if(i==null||el.dataset.f==='flete')return;const t=S.tr[+i];t[el.dataset.f]=el.value;if(el.dataset.f==='of'){t.flete='';if(el.value==='v'&&!t.d)t.d='RIO'}
  for(let j=+i+1;j<S.tr.length;j++){S.tr[j].of='';S.tr[j].flete='';S.tr[j].d=''}save();pintarTramos();planInfo();dibRutas()});
-$('#tramos').addEventListener('input',e=>{const el=e.target;if(el.dataset.f==='flete'){S.tr[+el.dataset.tr].flete=el.value;save();planInfo()}});
+$('#tramos').addEventListener('input',e=>{const el=e.target;if(el.dataset.f==='flete'){S.tr[+el.dataset.tr].flete=el.value;S.practica=false;save();planInfo()}});
 $('#addT').onclick=()=>{S.tr.push({of:'',flete:'',d:''});save();pintarTramos();planInfo()};
 $('#delT').onclick=()=>{S.tr.pop();save();pintarTramos();planInfo();dibRutas()};
 if(!S.tr.length){S.tr=[{of:'',flete:'',d:''},{of:'',flete:'',d:''}];save()}
