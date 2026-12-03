@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taller integrador · Del pedido a la entrega · LogiLab SENA</title>
+<style>
+:root{--g:#39A900;--gd:#2b7a00;--dk:#14261a;--bg:#f6f8f2;--card:#fff;--ln:#d5ddd0;--mut:#5b6757;--ok:#2b7a00;--okb:#e7f5dd;--bad:#c0392b;--badb:#fbe5e1;--warn:#a86b00;--warnb:#fdf1d6;--info:#1f5fd1;--infob:#e3ecfd}
+:root[data-theme="dark"]{--dk:#e6ede2;--bg:#11150f;--card:#1a2016;--ln:#2e3628;--mut:#9da897;--okb:#1e2d15;--badb:#3a1c17;--warnb:#352b10;--infob:#172440;--ok:#7fd34a;--gd:#7fd34a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--dk:#e6ede2;--bg:#11150f;--card:#1a2016;--ln:#2e3628;--mut:#9da897;--okb:#1e2d15;--badb:#3a1c17;--warnb:#352b10;--infob:#172440;--ok:#7fd34a;--gd:#7fd34a}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--dk);line-height:1.5}
+header{background:#14261a;color:#f6f8f2;padding:18px 16px;border-left:8px solid var(--g);display:flex;gap:12px;align-items:flex-start}
+header .t{flex:1}header small{color:#7fd34a;font-weight:700}
+header h1{margin:6px 0 4px;font-size:1.5rem}header p{margin:0;color:#c9d6c4;font-size:.95rem}
+header a,header button{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:15px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+@media(max-width:600px){header{flex-direction:column-reverse}}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5}
+nav button{flex:0 0 auto;border:1px solid var(--ln);background:var(--card);color:var(--dk);padding:9px 14px;border-radius:999px;font-weight:600;cursor:pointer}
+nav button.on{background:var(--g);border-color:var(--g);color:#0f1d12}
+nav button .ck{margin-left:4px}
+main{max-width:920px;margin:0 auto;padding:16px}
+section.tab{display:none}section.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:16px;margin-bottom:14px}
+h2{font-size:1.3rem;margin:4px 0 10px}h3{font-size:1.05rem;margin:14px 0 8px}
+label{display:block;font-weight:600;margin:10px 0 4px;font-size:.95rem}
+input,textarea,select{width:100%;padding:10px;border:1px solid var(--ln);border-radius:8px;font:inherit;font-size:16px;background:var(--card);color:var(--dk)}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--g);border-color:transparent}
+textarea{min-height:90px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.btn{background:var(--g);color:#0f1d12;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;font-size:.95rem;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
+.btn.sec{background:transparent;color:var(--dk);border:1px solid var(--ln)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.mut{color:var(--mut)}.small{font-size:.88rem}
+.box{border-radius:10px;padding:10px 14px;margin:8px 0;font-weight:500}
+.ok{background:var(--okb);color:var(--ok)}.bad{background:var(--badb);color:var(--bad)}.warn{background:var(--warnb);color:var(--warn)}.info{background:var(--infob);color:var(--info)}
+.caso{border-left:6px solid var(--g);background:var(--okb);border-radius:10px;padding:12px 14px;margin:8px 0}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:7px 8px;border-bottom:1px solid var(--ln);text-align:left}
+th{background:#14261a;color:#f6f8f2}td.n,th.n{text-align:right;white-space:nowrap}
+.res{list-style:none;padding:0;margin:8px 0}.res li{padding:6px 10px;border-radius:8px;margin:4px 0;font-size:.93rem}
+.res li.ok{background:var(--okb)}.res li.bad{background:var(--badb)}.res li.warn{background:var(--warnb)}
+.fig{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:8px;margin:8px 0}
+.fig svg{display:block;width:100%;height:auto}
+ol.pasos li{margin-bottom:6px}
+footer{text-align:center;color:var(--mut);font-size:.85rem;padding:20px}
+a{color:var(--gd)}
+.tool{display:block;border:1px solid var(--ln);border-left:6px solid var(--g);border-radius:10px;padding:10px 14px;margin:8px 0;text-decoration:none;color:var(--dk)}
+.tool b{color:var(--gd)}.tool span{display:block;font-size:.9rem;color:var(--mut)}
+.paso{display:inline-block;background:var(--g);color:#0f1d12;font-weight:800;border-radius:999px;padding:2px 10px;margin-right:6px;font-size:.85rem}
+</style>
+<script>try{const t=localStorage.getItem('ll_tema');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header>
+ <div class="t"><small>LOGILAB SENA · GESTIÓN LOGÍSTICA · TALLER INTEGRADOR</small>
+ <h1>Del pedido a la entrega</h1>
+ <p>Recibes un pedido real que sale de La Guajira. Lo paletizas, escoges el vehículo, lo costeas con el SICETAC y lo llevas por carretera en el gemelo digital. Al final le presentas un informe a tu gerente.</p></div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><a href="../../">Portal</a><a href="../mis-notas/">Mis notas</a><button type="button" id="tema">Tema</button></div>
+</header>
+<nav id="nav">
+ <button data-t="t0" class="on">0 · Tu pedido</button>
+ <button data-t="t1">1 · Paletizar</button>
+ <button data-t="t2">2 · Vehículo</button>
+ <button data-t="t3">3 · Costear</button>
+ <button data-t="t4">4 · Viaje</button>
+ <button data-t="t5">5 · Informe</button>
+</nav>
+<main>
+
+<section class="tab on" id="t0">
+ <div class="card">
+  <h2>0 · Tus datos y tu pedido</h2>
+  <div class="row">
+   <label>Documento<input id="doc" data-k="doc" inputmode="numeric" autocomplete="off"></label>
+   <label>Nombre completo<input data-k="nombre" autocomplete="name"></label>
+   <label>Ficha<input data-k="ficha" inputmode="numeric"></label>
+  </div>
+  <label>Pedido que te asignó el instructor<select data-k="caso" id="caso"></select></label>
+  <div id="pedido"></div>
+  <h3>Herramientas que vas a usar</h3>
+  <a class="tool" href="../simulador-cubicaje/" target="_blank" rel="noopener"><b>Simulador de cubicaje 3D</b><span>Pasos 1 y 2: paletizar y probar vehículos. Ábrelo en otra pestaña.</span></a>
+  <a class="tool" href="https://plc.mintransporte.gov.co/Runt/SICETAC" target="_blank" rel="noopener"><b>SICETAC (Ministerio de Transporte)</b><span>Paso 3: flete de referencia y valor de la hora de espera.</span></a>
+  <a class="tool" href="../gemelo-ruta/" target="_blank" rel="noopener"><b>Gemelo digital de ruta</b><span>Paso 4: el viaje con imprevistos.</span></a>
+  <div class="box info">Toma <b>capturas</b> en cada herramienta (la imagen 3D del simulador y el informe del gemelo). Las envías al final por WhatsApp junto con tu taller.</div>
+  <div class="btns"><button class="btn" data-ir="t1">Empezar →</button></div>
+ </div>
+</section>
+
+<section class="tab" id="t1"><div class="card">
+ <h2><span class="paso">1</span>Paletiza tu pedido</h2>
+ <div class="caso" id="c1"></div>
+ <p class="small mut">🖥️ En el simulador: escoge cualquier ejemplo y luego cambia el producto 1 por tu caja (medidas, peso, cantidad), marca <b>"Va en estiba"</b>, y en el paso 2 pon estiba <b>Industrial 120 × 100</b>, altura <b>1,65 m</b>, <b>1000 kg</b>, no apilables. Presiona <b>Acomodar automático</b> y mira la tabla de paletizado y el botón <b>📦 Ver estibas</b>.</p>
+ <div class="row">
+  <label>Cajas por capa<input data-k="p_capa" inputmode="decimal"></label>
+  <label>Número de capas<input data-k="p_capas" inputmode="decimal"></label>
+  <label>Cajas por estiba llena<input data-k="p_est" inputmode="decimal"></label>
+  <label>Número de estibas del pedido<input data-k="p_n" inputmode="decimal"></label>
+  <label>Peso de una estiba llena (kg, con la estiba)<input data-k="p_kg" inputmode="decimal"></label>
+ </div>
+ <label>¿Qué limitó el número de capas: la altura o el peso? Explica con tus números.</label><textarea data-k="p_exp"></textarea>
+ <div class="btns"><button class="btn" data-rev="1">✔ Revisar</button></div><ul class="res" id="r1"></ul>
+ <div class="btns"><button class="btn sec" data-ir="t0">← Atrás</button><button class="btn" data-ir="t2">Siguiente →</button></div>
+</div></section>
+
+<section class="tab" id="t2"><div class="card">
+ <h2><span class="paso">2</span>Escoge el vehículo</h2>
+ <p>En el simulador, cambia el vehículo y acomoda de nuevo en cada uno. Anota cuántas estibas caben en <b>un viaje</b> y cuántos viajes necesitas para todo el pedido. Prueba también <b>Mi plan</b>: a veces caben más estibas que en el acomodo automático.</p>
+ <div class="scroll"><table><tr><th>Vehículo</th><th>Estibas por viaje</th><th>Viajes</th></tr>
+  <tbody id="tv"></tbody></table></div>
+ <label>Vehículo que escoges para el despacho<select data-k="v_sel"><option value="">Escoge…</option><option value="C2">Camión sencillo C2</option><option value="C3">Doble troque C3</option><option value="S33">Tractomula 3S3</option></select></label>
+ <label>¿Qué limitó la carga en tu vehículo: el peso o el espacio? ¿Usaste Mi plan? ¿Le ganaste al automático?</label><textarea data-k="v_exp"></textarea>
+ <div class="btns"><button class="btn" data-rev="2">✔ Revisar</button></div><ul class="res" id="r2"></ul>
+ <div class="btns"><button class="btn sec" data-ir="t1">← Atrás</button><button class="btn" data-ir="t3">Siguiente →</button></div>
+</div></section>
+
+<section class="tab" id="t3"><div class="card">
+ <h2><span class="paso">3</span>Costea con el SICETAC</h2>
+ <p>Consulta en el SICETAC la ruta de tu pedido para <b>tu vehículo</b> y para <b>una alternativa</b>. La página hace las cuentas.</p>
+ <div class="row">
+  <label>Flete SICETAC por viaje, tu vehículo (COP)<input data-k="s_f1" inputmode="numeric"></label>
+  <label>Vehículo alternativo<select data-k="s_alt"><option value="">Escoge…</option><option value="C2">Camión sencillo C2</option><option value="C3">Doble troque C3</option><option value="S33">Tractomula 3S3</option></select></label>
+  <label>Flete SICETAC por viaje, alternativo (COP)<input data-k="s_f2" inputmode="numeric"></label>
+  <label>Valor hora de espera, tu vehículo (COP/h)<input data-k="s_esp" inputmode="numeric"></label>
+ </div>
+ <div id="cuentas"></div>
+ <label>¿Cuál opción sale más barata por caja y por qué? ¿El SICETAC es lo que debes cobrar o el mínimo?</label><textarea data-k="s_exp"></textarea>
+ <div class="btns"><button class="btn" data-rev="3">✔ Revisar</button></div><ul class="res" id="r3"></ul>
+ <div class="btns"><button class="btn sec" data-ir="t2">← Atrás</button><button class="btn" data-ir="t4">Siguiente →</button></div>
+</div></section>
+
+<section class="tab" id="t4"><div class="card">
+ <h2><span class="paso">4</span>Haz el viaje en el gemelo digital</h2>
+ <div class="caso" id="c4"></div>
+ <p class="small mut">🖥️ En el gemelo: usa tu <b>mismo documento</b>, la <b>ruta de tu pedido</b>, <b>tu vehículo</b>, el <b>peso de UN viaje</b> y los valores del SICETAC que consultaste (no los de práctica). Haz el alistamiento con honestidad y toma las decisiones explicando por qué. Copia aquí los datos del informe final.</p>
+ <div class="row">
+  <label>Código del viaje<input data-k="g_cod"></label>
+  <label>Tiempo total (horas)<input data-k="g_h" inputmode="decimal"></label>
+  <label>Retraso (horas, 0 si llegó a tiempo)<input data-k="g_ret" inputmode="decimal"></label>
+  <label>Sobrecostos (COP)<input data-k="g_sc" inputmode="numeric"></label>
+  <label>Utilidad del viaje (COP)<input data-k="g_ut" inputmode="numeric"></label>
+ </div>
+ <label>¿Cuál fue el imprevisto que más te costó? ¿Qué harías distinto en el alistamiento o en la decisión?</label><textarea data-k="g_exp"></textarea>
+ <div class="btns"><button class="btn" data-rev="4">✔ Revisar</button></div><ul class="res" id="r4"></ul>
+ <div class="btns"><button class="btn sec" data-ir="t3">← Atrás</button><button class="btn" data-ir="t5">Siguiente →</button></div>
+</div></section>
+
+<section class="tab" id="t5">
+ <div class="card">
+  <h2><span class="paso">5</span>Informe para tu gerente</h2>
+  <label>Escribe en máximo 8 líneas tu recomendación: cómo despachar este pedido (estiba, vehículo, número de viajes), cuánto cuesta por caja, qué riesgos tiene la ruta y cómo prevenirlos.</label>
+  <textarea data-k="informe" style="min-height:150px"></textarea>
+  <div id="resumen"></div>
+ </div>
+ <div class="card">
+  <h2>Entregar en LogiLab (recomendado)</h2>
+  <p>Le llega directo al instructor. Con tu documento ves la calificación y la retroalimentación en <a href="../mis-notas/">Mis notas</a>.</p>
+  <div class="btns"><button class="btn" type="button" id="llBtn">📤 Enviar a LogiLab</button></div>
+  <div id="llRes"></div>
+ </div>
+ <div class="card">
+  <h2>Respaldo: WhatsApp, correo, copiar o descargar</h2>
+  <p class="small mut">Envía también las capturas del simulador (imagen 3D) y del informe del gemelo por el mismo medio.</p>
+  <textarea id="txt" readonly style="min-height:220px;font-family:ui-monospace,monospace;font-size:.85rem"></textarea>
+  <div class="btns" id="resp">
+   <button class="btn" data-m="wa">WhatsApp</button><button class="btn sec" data-m="mail">Correo</button>
+   <button class="btn sec" data-m="copy">Copiar</button><button class="btn sec" data-m="file">Descargar .txt</button>
+  </div>
+  <div id="m6"></div>
+ </div>
+</section>
+</main>
+<footer>LogiLab SENA · Gestión Logística · <b>By Carlos Barrios · Instructor</b> · <a href="../../">Portal</a></footer>
+
+<script>
+{
+const WHATSAPP='',CORREO='';
+const LL_API='https://logilab-notas.cabarriosn.workers.dev';
+const LSK='ll_integrador_v1',ACT='INTEGRADOR',NOMBRE_ACT='Taller integrador · del pedido a la entrega';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=1)=>Number(n).toLocaleString('es-CO',{maximumFractionDigits:d});
+const cop=n=>'$ '+fmt(Math.round(n),0);
+
+const VEH={C2:{n:'Camión sencillo C2',L:6.0,W:2.4,kg:8000},C3:{n:'Doble troque C3',L:8.0,W:2.45,kg:17000},S33:{n:'Tractomula 3S3',L:12.2,W:2.45,kg:34000}};
+const RUTA={MAI:'Riohacha → Maicao',BAQ:'Riohacha → Barranquilla',CTG:'Riohacha → Cartagena',BOG:'Riohacha → Bogotá'};
+const CASOS=[
+ {n:'Sal refinada para un mayorista',prod:'Caja de sal',l:40,a:30,h:25,kg:15,cant:720,ruta:'BAQ',cli:'Distribuidora del Atlántico'},
+ {n:'Agua en paca para la frontera',prod:'Paca de agua',l:32,a:22,h:30,kg:9,cant:1200,ruta:'MAI',cli:'Supermercado en Maicao'},
+ {n:'Café para exportar',prod:'Caja de café',l:40,a:30,h:30,kg:12,cant:900,ruta:'CTG',cli:'Puerto de Cartagena'},
+ {n:'Arroz para la capital',prod:'Bulto de arroz en caja',l:50,a:35,h:20,kg:25,cant:480,ruta:'BOG',cli:'Central de Abastos de Bogotá'},
+ {n:'Aceite de palma',prod:'Caja de aceite',l:40,a:30,h:30,kg:18,cant:600,ruta:'BAQ',cli:'Industria de alimentos'},
+ {n:'Artesanías wayuu para tiendas',prod:'Caja de mochilas',l:60,a:40,h:40,kg:9,cant:300,ruta:'BOG',cli:'Cadena de tiendas en Bogotá'}];
+const PAL={l:1.2,a:1.0,h:0.15,kg:25,hMax:1.65,pMax:1000};
+
+let S={};try{S=JSON.parse(localStorage.getItem(LSK))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}};
+const num=k=>{const v=String(S[k]??'').replace(/\$|\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.');return v===''?null:parseFloat(v)};
+const cerca=(v,r,t)=>v!=null&&Math.abs(v-r)<=t;
+const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+
+/* paletizado de referencia (mismo método del simulador) */
+function grid(W,D,a,b){return Math.floor(W/a+1e-9)*Math.floor(D/b+1e-9)}
+function porCapa(l,a){const PL=120,PW=100;let best=0,simple=0;
+ for(const[p,q]of[[l,a],[a,l]]){const g=grid(PL,PW,p,q);simple=Math.max(simple,g);best=Math.max(best,g);
+  for(let k=1;k*p<PL;k++)best=Math.max(best,grid(k*p,PW,p,q)+grid(PL-k*p,PW,q,p));
+  for(let k=1;k*q<PW;k++)best=Math.max(best,grid(PL,k*q,p,q)+grid(PL,PW-k*q,q,p))}
+ return{simple,best,teo:Math.floor(PL*PW/(l*a))}}
+const caso=()=>CASOS[(+S.caso||1)-1];
+function ref(){const c=caso(),pc=porCapa(c.l,c.a);let capas=Math.floor((165-15)/c.h+1e-9);const capasW=Math.floor(PAL.pMax/(pc.best*c.kg)+1e-9);return{c,pc,capasAlt:capas,capasW,capas:Math.min(capas,capasW)}}
+
+$('#caso').innerHTML=CASOS.map((c,i)=>`<option value="${i+1}">Pedido ${i+1} · ${c.n}</option>`).join('');
+document.querySelectorAll('[data-k]').forEach(el=>{el.value=S[el.dataset.k]??'';el.addEventListener('input',()=>{S[el.dataset.k]=el.value;save();if(el.dataset.k==='caso')pedido();if(/^(s_|p_|v_)/.test(el.dataset.k))cuentas()})});
+if(!S.ficha){S.ficha='3229854';document.querySelector('[data-k="ficha"]').value='3229854'}
+if(!S.caso){S.caso=String(1+hash(S.doc||Math.random())%6);$('#caso').value=S.caso}
+save();
+
+function pedido(){const c=caso(),html=`<b>Pedido ${S.caso} · ${esc(c.n)}</b><br>Cliente: ${esc(c.cli)} · Ruta: <b>${RUTA[c.ruta]}</b><br>Producto: <b>${esc(c.prod)}</b> de <b>${c.l} × ${c.a} × ${c.h} cm</b>, <b>${c.kg} kg</b> · Cantidad: <b>${fmt(c.cant,0)} cajas</b> (${fmt(c.cant*c.kg/1000,2)} t)<br>Va en estiba industrial 1,20 × 1,00 m (0,15 m de alto, 25 kg), altura máxima de la estiba cargada 1,65 m, máximo 1.000 kg de carga por estiba, <b>las estibas no se apilan</b>. Las cajas no se acuestan.`;
+ $('#pedido').innerHTML=`<div class="caso">${html}</div>`;$('#c1').innerHTML=html;$('#c4').innerHTML=`Ruta: <b>${RUTA[c.ruta]}</b> · Vehículo: <b>${VEH[S.v_sel]?.n||'(escógelo en el paso 2)'}</b> · Peso de un viaje: <b>${S.v_sel&&num('v_'+S.v_sel+'_e')&&num('p_kg')?fmt(num('v_'+S.v_sel+'_e')*(num('p_kg')-25),0)+' kg de carga':'(sale de tus pasos 1 y 2)'}</b>`;
+ $('#tv').innerHTML=Object.entries(VEH).map(([k,v])=>`<tr><td>${v.n}<div class="small mut">${fmt(v.L,2)} × ${fmt(v.W,2)} m · ${fmt(v.kg/1000,0)} t</div></td><td><input data-k="v_${k}_e" inputmode="decimal" value="${esc(S['v_'+k+'_e']??'')}"></td><td><input data-k="v_${k}_v" inputmode="decimal" value="${esc(S['v_'+k+'_v']??'')}"></td></tr>`).join('');
+ $('#tv').querySelectorAll('[data-k]').forEach(el=>el.addEventListener('input',()=>{S[el.dataset.k]=el.value;save();pedido()}))}
+
+function cuentas(){const n=num('p_n'),c=caso(),v1=S.v_sel,f1=num('s_f1'),f2=num('s_f2'),a=S.s_alt;let h='';
+ const viajes=k=>num('v_'+k+'_v');
+ if(v1&&f1&&viajes(v1))h+=`<div class="box info">${VEH[v1].n}: ${viajes(v1)} viaje(s) × ${cop(f1)} = <b>${cop(f1*viajes(v1))}</b> → <b>${cop(f1*viajes(v1)/c.cant)}</b> por caja.</div>`;
+ if(a&&f2&&viajes(a))h+=`<div class="box info">${VEH[a].n}: ${viajes(a)} viaje(s) × ${cop(f2)} = <b>${cop(f2*viajes(a))}</b> → <b>${cop(f2*viajes(a)/c.cant)}</b> por caja.</div>`;
+ else if(a&&!viajes(a))h+=`<div class="box warn">Te falta anotar en el paso 2 los viajes del ${VEH[a].n}.</div>`;
+ $('#cuentas').innerHTML=h}
+
+/* ---------- revisiones ---------- */
+const REV={
+1(){const r=[],R=ref(),c=R.c,pc=num('p_capa'),k=num('p_capas'),e=num('p_est'),n=num('p_n'),kg=num('p_kg');
+ r.push(pc==null?null:pc>=R.pc.simple&&pc<=R.pc.best?['ok',`Cajas por capa: ${pc}.${pc>R.pc.simple?' Combinaste orientaciones: ¡bien!':''}`]:pc>R.pc.best&&pc<=R.pc.teo?['warn',`Cajas por capa: ${pc}. Revisa que de verdad caben sin salirse de la estiba.`]:['bad',`Cajas por capa: ${pc}. Prueba la caja en los dos sentidos sobre 1,20 × 1,00 m.`]);
+ const kRef=Math.min(R.capasAlt,pc?Math.floor(PAL.pMax/(pc*c.kg)+1e-9):R.capasAlt);
+ r.push(k==null?null:k===kRef?['ok',`Capas: ${k}. Bien.`]:['bad',`Capas: ${k}. Revisa la altura disponible (1,65 − 0,15 m) y que la carga no pase 1.000 kg por estiba.`]);
+ r.push(e==null?null:pc!=null&&k!=null&&e===pc*k?['ok',`Cajas por estiba: ${e}.`]:['bad','Cajas por estiba = cajas por capa × capas.']);
+ r.push(n==null?null:e&&n===Math.ceil(c.cant/e)?['ok',`Estibas del pedido: ${n}${c.cant%e?' (la última va incompleta)':''}.`]:['bad',`Estibas = ${c.cant} cajas ÷ cajas por estiba, redondeado hacia arriba.`]);
+ r.push(kg==null?null:e&&cerca(kg,e*c.kg+25,2)?['ok',`Peso de la estiba llena: ${fmt(kg,0)} kg.`]:['bad',`Peso = cajas por estiba × ${c.kg} kg + 25 kg de la estiba.`]);
+ r.push((S.p_exp||'').trim().length<30?['bad','Explica qué limitó las capas (mínimo 30 caracteres).']:['ok','Explicación escrita.']);
+ return r},
+2(){const r=[],n=num('p_n'),kg=num('p_kg');let ok=0;
+ for(const[k,v]of Object.entries(VEH)){const e=num('v_'+k+'_e'),vi=num('v_'+k+'_v');if(e==null&&vi==null){r.push(['bad',`${v.n}: falta probarlo en el simulador.`]);continue}
+  const geo=Math.max(Math.floor(v.L/1.2+1e-9)*Math.floor(v.W/1.0+1e-9),Math.floor(v.L/1.0+1e-9)*Math.floor(v.W/1.2+1e-9),k==='C2'?12:0),lim=kg?Math.min(geo+2,Math.floor(v.kg/kg)):geo+2;
+  if(e!=null&&kg&&e*kg>v.kg)r.push(['bad',`${v.n}: ${e} estibas pesan ${fmt(e*kg,0)} kg y el vehículo carga ${fmt(v.kg,0)} kg.`]);
+  else if(e!=null&&e>lim)r.push(['bad',`${v.n}: ${e} estibas no caben en el piso de ${fmt(v.L,2)} × ${fmt(v.W,2)} m sin apilar.`]);
+  else if(e!=null&&vi!=null&&n&&vi===Math.ceil(n/e)){r.push(['ok',`${v.n}: ${e} estibas por viaje → ${vi} viaje(s).`]);ok++}
+  else r.push(['bad',`${v.n}: viajes = ${n||'estibas del pedido'} ÷ estibas por viaje, redondeado hacia arriba.`])}
+ r.push(!S.v_sel?['bad','Escoge tu vehículo.']:['ok',`Escogiste ${VEH[S.v_sel].n}.`]);
+ r.push((S.v_exp||'').trim().length<30?['bad','Explica qué limitó la carga (mínimo 30 caracteres).']:['ok','Explicación escrita.']);
+ return r},
+3(){const r=[],f1=num('s_f1'),f2=num('s_f2'),e=num('s_esp');
+ r.push(!f1?['bad','Escribe el flete del SICETAC de tu vehículo.']:f1<100000||f1>60000000?['warn','Ese flete se ve raro. Revisa que lo copiaste completo, sin puntos de más.']:['ok',`Flete de tu vehículo: ${cop(f1)} por viaje.`]);
+ r.push(!S.s_alt||!f2?['bad','Consulta también un vehículo alternativo.']:S.s_alt===S.v_sel?['bad','El alternativo debe ser distinto a tu vehículo.']:['ok',`Alternativa: ${VEH[S.s_alt].n}, ${cop(f2)} por viaje.`]);
+ r.push(!e?['bad','Escribe el valor de la hora de espera del SICETAC.']:['ok',`Hora de espera: ${cop(e)}.`]);
+ const t=(S.s_exp||'').toLowerCase();r.push(t.length<40?['bad','Responde la pregunta (mínimo 40 caracteres).']:/m[ií]nimo|piso|referencia/.test(t)?['ok','Bien: el SICETAC es un valor de referencia mínimo, no lo que se debe cobrar sí o sí.']:['warn','Revisa: ¿el SICETAC es el precio exacto o un mínimo de referencia? Dilo en tu respuesta.']);
+ return r},
+4(){const r=[];r.push(!S.g_cod||!/^\d+-\d+$/.test(S.g_cod.trim())?['bad','Copia el código del viaje tal como sale en el informe del gemelo (números-número).']:['ok','Código del viaje registrado.']);
+ r.push(num('g_h')==null?['bad','Escribe el tiempo total.']:['ok',`Tiempo total: ${fmt(num('g_h'))} h.`]);
+ r.push(num('g_ret')==null||num('g_sc')==null||num('g_ut')==null?['bad','Completa retraso, sobrecostos y utilidad.']:['ok',`Retraso ${fmt(num('g_ret'))} h · sobrecostos ${cop(num('g_sc'))} · utilidad ${cop(num('g_ut'))}.`]);
+ r.push((S.g_exp||'').trim().length<40?['bad','Explica el imprevisto más costoso y qué harías distinto (mínimo 40 caracteres).']:['ok','Reflexión escrita.']);
+ return r}};
+const evaluar=i=>REV[i]().filter(Boolean);
+function pintar(i){const r=evaluar(i);$('#r'+i).innerHTML=r.map(([c,t])=>`<li class="${c}">${c==='ok'?'✔':c==='warn'?'⚠':'✘'} ${esc(t)}</li>`).join('');marcas()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rev]');if(b)pintar(b.dataset.rev)});
+function puntos(){let ok=0,tot=0;[1,2,3,4].forEach(i=>{const r=evaluar(i);tot+=r.length;ok+=r.filter(x=>x[0]==='ok').length+r.filter(x=>x[0]==='warn').length*.5});if((S.informe||'').length>=150)ok+=2;tot+=2;return{pct:Math.round(ok/tot*100)}}
+function marcas(){[1,2,3,4].forEach(i=>{const r=evaluar(i),b=document.querySelector(`#nav button[data-t="t${i}"]`);b.querySelector('.ck')?.remove();if(r.length&&r.every(x=>x[0]!=='bad'))b.insertAdjacentHTML('beforeend','<span class="ck">✔</span>')})}
+
+function texto(){const c=caso(),p=puntos(),ln=i=>evaluar(i).map(x=>(x[0]==='ok'?'✔ ':x[0]==='warn'?'⚠ ':'✘ ')+x[1]).join('\n');
+ return `TALLER INTEGRADOR · DEL PEDIDO A LA ENTREGA · LogiLab SENA
+Aprendiz: ${S.nombre||''} · Documento: ${S.doc||''} · Ficha: ${S.ficha||''}
+Pedido ${S.caso}: ${c.n} · ${c.prod} ${c.l}×${c.a}×${c.h} cm, ${c.kg} kg × ${c.cant} · ${RUTA[c.ruta]}
+Revisión automática: ${p.pct} %
+
+1. PALETIZADO: ${S.p_capa||'?'}/capa × ${S.p_capas||'?'} capas = ${S.p_est||'?'} cajas/estiba · ${S.p_n||'?'} estibas · ${S.p_kg||'?'} kg c/u
+   ${S.p_exp||''}
+${ln(1)}
+
+2. VEHÍCULO: `+Object.entries(VEH).map(([k,v])=>`${v.n} ${S['v_'+k+'_e']||'?'} estibas/viaje, ${S['v_'+k+'_v']||'?'} viajes`).join(' · ')+`
+   Escogido: ${VEH[S.v_sel]?.n||'—'} · ${S.v_exp||''}
+${ln(2)}
+
+3. SICETAC: tu vehículo ${cop(num('s_f1')||0)}/viaje · alternativo ${VEH[S.s_alt]?.n||'—'} ${cop(num('s_f2')||0)}/viaje · hora de espera ${cop(num('s_esp')||0)}
+   ${S.s_exp||''}
+${ln(3)}
+
+4. VIAJE (gemelo): código ${S.g_cod||'—'} · ${S.g_h||'?'} h · retraso ${S.g_ret||'?'} h · sobrecostos ${S.g_sc||'?'} · utilidad ${S.g_ut||'?'}
+   ${S.g_exp||''}
+${ln(4)}
+
+5. INFORME AL GERENTE:
+${S.informe||''}
+
+(Adjuntar capturas del simulador 3D y del informe del gemelo)`}
+function entrega(){$('#txt').value=texto();const p=puntos(),f=[];if(!S.doc)f.push('documento');if(!S.nombre)f.push('nombre');if((S.informe||'').length<150)f.push('informe al gerente (más completo)');
+ $('#resumen').innerHTML=`<div class="box ${p.pct>=70?'ok':'warn'}">Revisión automática: <b>${p.pct} %</b>.</div>`+(f.length?`<div class="box warn">Te falta: ${f.join(', ')}.</div>`:'')}
+function ir(id){document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));if(id==='t5')entrega();if(id==='t4'||id==='t3')pedido(),cuentas();scrollTo({top:0,behavior:'smooth'})}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ir(b.dataset.t)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b)ir(b.dataset.ir)});
+$('#llBtn').addEventListener('click',async()=>{const b=$('#llBtn'),out=$('#llRes'),doc=String(S.doc||'').replace(/\D/g,''),fic=String(S.ficha||'').replace(/\D/g,'');
+ if(!doc||!fic||(S.nombre||'').trim().length<3){out.innerHTML='<div class="box warn">Escribe documento, nombre y ficha en la pestaña 0.</div>';return}
+ b.disabled=true;b.textContent='Enviando…';const t=texto(),p=puntos();
+ try{const r=await fetch(LL_API+'/api/entregar',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({documento:doc,nombre:S.nombre,nombre_actividad:NOMBRE_ACT,actividad:'GL'+fic+'-'+ACT,contenido:{actividad:NOMBRE_ACT,reporte:t.split('\n')},puntaje:p.pct})});
+  const j=await r.json().catch(()=>({ok:false,error:'Sin respuesta del servidor'}));
+  out.innerHTML=j.ok?`<div class="box ok">✔ Recibido, ${esc(j.nombre)}. Recibo <b>${esc(j.recibo)}</b>. Mira tu calificación en <a href="../mis-notas/">Mis notas</a>. Envía las capturas por WhatsApp.</div>`:`<div class="box bad">${esc(j.error||'Error')}. Usa el respaldo de abajo.</div>`}
+ catch(x){out.innerHTML='<div class="box bad">Sin conexión con LogiLab. Usa el respaldo de abajo.</div>'}
+ finally{b.disabled=false;b.textContent='📤 Enviar a LogiLab'}});
+$('#resp').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const t=texto(),m=b.dataset.m;
+ if(m==='wa')window.open('https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(t),'_blank');
+ if(m==='mail')location.href='mailto:'+CORREO+'?subject='+encodeURIComponent('Taller integrador · '+(S.nombre||''))+'&body='+encodeURIComponent(t);
+ if(m==='copy'){try{await navigator.clipboard.writeText(t)}catch(x){$('#txt').select();document.execCommand('copy')}$('#m6').innerHTML='<div class="box ok">Copiado.</div>'}
+ if(m==='file'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain;charset=utf-8'}));a.download='Taller_integrador_'+(S.nombre||'aprendiz').replace(/\s+/g,'_')+'.txt';a.click();$('#m6').innerHTML='<div class="box ok">Archivo descargado.</div>'}});
+$('#tema').addEventListener('click',()=>{const r=document.documentElement,o=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=o?'light':'dark';try{localStorage.setItem('ll_tema',r.dataset.theme)}catch(x){}});
+try{const Rc=JSON.parse(localStorage.getItem('ll_recibos')||'{}'),d=Object.keys(Rc);if(!S.doc&&d.length===1){S.doc=d[0];$('#doc').value=d[0];save()}}catch(x){}
+pedido();cuentas();marcas();
+window.__t={ref,S,evaluar};
+}
+</script>
+</body>
+</html>
